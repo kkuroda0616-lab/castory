@@ -15,3 +15,32 @@ body.map-mode main{flex:1;min-height:0;width:100%;max-width:none;margin:0;paddin
 body.map-mode #mapPage{padding:0;height:100%;display:block}
 body.map-mode .tabs{position:relative;flex:none}
 #fishingMapFrame{display:block;width:100%;height:100%;border:0;background:#dce9e4}
+
+/* Tide tab — small-screen chart with directly readable high/low times. */
+#tidePage .page-title{align-items:center}
+.tide-panel{display:grid;gap:12px;padding:16px}
+.tide-label{font-weight:700;font-size:13px}
+.tide-station-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tide-station-row input,.tide-station-row select,.tide-date-row input{min-width:0;width:100%;height:44px;padding:9px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.tide-station-note{font-size:12px;line-height:1.4;margin:0}
+.tide-date-row{display:grid;grid-template-columns:40px minmax(0,1fr) 40px auto;gap:6px;align-items:center}
+.tide-date-row button{height:44px;padding:8px 10px;white-space:nowrap}
+#tideStatus{font-size:13px;min-height:0}#tideStatus:empty{display:none}
+#tideResult[hidden]{display:none}
+.tide-chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:3px 0 5px;font-size:13px}
+#tideChart{touch-action:pan-y;cursor:crosshair;min-height:150px;width:100%;overflow:hidden}
+#tideChart svg{display:block;width:100%;height:auto;max-height:310px}
+.tide-cursor{font-size:12px;text-align:center;color:#08665e;margin:4px 0 11px;min-height:18px}
+.tide-events{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tide-events>div{background:#f0f7f7;border-radius:11px;padding:11px 10px}
+.tide-events>div:first-child{background:#fdf2e9}
+.tide-events h3{font-size:12px;color:var(--muted);margin:0 0 7px}
+.tide-event-row{display:flex;justify-content:space-between;gap:4px;font-size:14px;font-weight:650;line-height:1.75}
+.tide-hourly{margin-top:14px;font-size:13px;border-top:1px solid var(--line);padding-top:9px}
+.tide-hourly summary{cursor:pointer}
+.tide-hour-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.tide-hour-grid div{padding:6px 3px;text-align:center;background:#f0f5f5;font-size:12px;border-radius:5px}
+.tide-source{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.tide-source a{color:#08665e}
+.tabs .tab{min-width:0;white-space:nowrap;font-size:11px}
+@media(max-width:360px){.tabs .tab{font-size:10px}.tide-panel{padding:12px}.tide-date-row{grid-template-columns:32px minmax(0,1fr) 32px auto}}

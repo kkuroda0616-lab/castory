@@ -11,6 +11,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./style.css">
+<script src="./tide.js" defer></script>
 <script src="./app.js" defer></script>
 </head>
 <body>
@@ -26,6 +27,27 @@
     <div class="page-title"><div><h1 id="listHeading">釣果一覧</h1><p id="listCount"></p></div></div>
     <div class="filter-row"><input id="search" type="search" placeholder="魚種・ルアー・場所で検索" aria-label="釣果検索"><select id="speciesFilter" aria-label="魚種で絞り込み"><option value="">すべての魚種</option></select></div>
     <div id="recordList" class="records"></div>
+  </section>
+
+  <section id="tidePage" class="page" aria-labelledby="tideHeading">
+    <div class="page-title"><div><h1 id="tideHeading">潮汐</h1><p>気象庁の潮位予測（日本時間）</p></div><button type="button" id="tideNearest" class="secondary small">⌖ 現在地</button></div>
+    <div class="panel tide-panel">
+      <label class="tide-label" for="tideStation">地点</label>
+      <div class="tide-station-row"><input id="tideStationSearch" type="search" aria-label="潮汐地点を検索" placeholder="地点名で絞り込み"><select id="tideStation" aria-label="潮汐地点"></select></div>
+      <p id="tideStationNote" class="muted tide-station-note" aria-live="polite"></p>
+      <div class="tide-date-row">
+        <button id="tidePrev" class="secondary" aria-label="前日">‹</button><input id="tideDate" type="date" aria-label="潮汐日付"><button id="tideNext" class="secondary" aria-label="翌日">›</button><button id="tideToday" class="secondary">今日</button>
+      </div>
+      <div id="tideStatus" class="muted" role="status">地点データを読み込み中…</div>
+      <div id="tideResult" hidden>
+        <div class="tide-chart-head"><strong id="tideChartTitle">潮位</strong><span class="muted">cm・潮位表基準面</span></div>
+        <div id="tideChart" tabindex="0" aria-label="毎時の予測潮位グラフ"></div>
+        <p id="tideCursor" class="tide-cursor" aria-live="polite">グラフをタップすると時刻と潮位を表示</p>
+        <div class="tide-events"><div><h3>満潮</h3><div id="tideHigh"></div></div><div><h3>干潮</h3><div id="tideLow"></div></div></div>
+        <details class="tide-hourly"><summary>毎時潮位（一覧）</summary><div id="tideHourList" class="tide-hour-grid"></div></details>
+      </div>
+      <p class="tide-source"><a href="https://www.data.jma.go.jp/kaiyou/db/tide/suisan/" id="tideOfficial" target="_blank" rel="noopener">出典：気象庁 潮位表</a>（加工）。天文潮位の予測であり、実測値とは異なります。現地の状況や気象情報を確認してください。</p>
+    </div>
   </section>
   <section id="statsPage" class="page" aria-labelledby="statsHeading">
     <div class="page-title"><div><h1 id="statsHeading">統計</h1><p>蓄積した釣果を振り返る</p></div></div>
@@ -44,11 +66,12 @@
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
     <div class="panel"><h2>ホーム画面に追加</h2><p class="muted">iPhoneではSafariの共有メニューから「ホーム画面に追加」を選択。Androidではブラウザのメニューからインストールできます。</p></div>
-    <div class="panel"><h2>このアプリについて</h2><p class="muted">CASTORY v1.1 · 総合釣果ノート<br>個人用の釣果記録。ルアーや魚種は自由入力です。初版は端末内保存で、アカウント同期やAI分析は未搭載です。</p></div>
+    <div class="panel"><h2>このアプリについて</h2><p class="muted">CASTORY v1.2 · 総合釣果ノート<br>個人用の釣果記録。ルアーや魚種は自由入力です。初版は端末内保存で、アカウント同期やAI分析は未搭載です。</p></div>
   </section>
 </main>
 <nav class="tabs" aria-label="メインメニュー">
   <button class="tab active" data-page="map" aria-current="page"><span class="nav-icon">⌖</span>マップ</button>
+  <button class="tab" data-page="tide"><span class="nav-icon">≈</span>潮汐</button>
   <button class="tab" data-page="list"><span class="nav-icon">☷</span>釣果一覧</button>
   <button class="tab" data-page="stats"><span class="nav-icon">▥</span>統計</button>
   <button class="tab" data-page="settings"><span class="nav-icon">⚙</span>設定</button>

@@ -1,0 +1,109 @@
+'use strict';
+/* JMA annual astronomical tide tables. Local, compressed chunks, no live cross-origin request. */
+const CastoryTide=(()=>{
+ const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+ let index=null,indexPromise=null,station='',userPosition=null,selectedDay='',pendingPoint=null,initialized=false,fetchVersion=0,explicitStation=false,positionRequested=false;
+ const bundleCache=new Map(), today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
+ const pad=n=>String(n).padStart(2,'0'),timeLabel=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+ function dateAdd(day,delta){const x=new Date(day+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+delta);return x.toISOString().slice(0,10)}
+ function validDate(day){return /^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T00:00:00Z'))}
+ function distance(lat,lon,s){const rad=x=>x*Math.PI/180,a=Math.sin(rad(s.lat-lat)/2)**2+Math.cos(rad(lat))*Math.cos(rad(s.lat))*Math.sin(rad(s.lon-lon)/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(a)))}
+ function nearest(lat,lon){const year=selectedDay.slice(0,4),list=Object.values(index?.stations||{}).filter(s=>s.files[year]);return list.sort((a,b)=>distance(lat,lon,a)-distance(lat,lon,b))[0]}
+ function status(v){$('tideStatus').textContent=v;$('tideResult').hidden=!!v}
+ function getIndex(){
+  if(!indexPromise){indexPromise=fetch('./tide-data/index.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(v=>{if(!v.stations||!Object.keys(v.stations).length)throw Error('empty');return index=v}).catch(e=>{indexPromise=null;throw e})}
+  return indexPromise
+ }
+ function fillStations(){
+  const q=$('tideStationSearch').value.trim().normalize('NFKC'),sel=$('tideStation'),year=selectedDay.slice(0,4);
+  const list=Object.values(index.stations).filter(s=>s.files[year]&&(!q||s.name.normalize('NFKC').includes(q)||s.code.includes(q.toUpperCase())||s.code===station));
+  sel.replaceChildren(...list.map(s=>new Option(s.name+'（'+s.code+'）',s.code)));
+  if(list.some(s=>s.code===station))sel.value=station;
+  else if(list.length){station=list[0].code;sel.value=station}
+ }
+ function chooseNearest(lat,lon,label){
+  if(!index)return;
+  const s=nearest(lat,lon);if(!s){status('この年の潮位表は未収録です');return}
+  station=s.code;explicitStation=!!label&&label!=='現在地';$('tideStationSearch').value='';fillStations();
+  $('tideStationNote').textContent=(label||'現在地')+'から直線距離で約'+distance(lat,lon,s).toFixed(1)+'kmの予測地点';
+  render();
+ }
+ function findPosition(manual=false){
+  if(userPosition){chooseNearest(userPosition.lat,userPosition.lon,'現在地');return}
+  if(positionRequested&&!manual)return;positionRequested=true;
+  if(!navigator.geolocation){$('tideStationNote').textContent='位置情報が利用できないため、表示地点を選んでください';return}
+  navigator.geolocation.getCurrentPosition(p=>{userPosition={lat:p.coords.latitude,lon:p.coords.longitude};if(manual||!explicitStation)chooseNearest(userPosition.lat,userPosition.lon,'現在地')},()=>{$('tideStationNote').textContent='現在地を取得できないため、表示地点を選んでください'},{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+ }
+ async function open(){
+  if(!initialized){initialized=true;selectedDay=today();$('tideDate').value=selectedDay;
+   $('tideStationSearch').oninput=()=>{const old=station;fillStations();if(station!==old){explicitStation=true;saveStation();render()}};
+   $('tideStation').onchange=()=>{station=$('tideStation').value;explicitStation=true;saveStation();$('tideStationNote').textContent='選択した予測地点';render()};
+   $('tideDate').onchange=()=>changeDate($('tideDate').value);
+   $('tidePrev').onclick=()=>changeDate(dateAdd(selectedDay,-1));$('tideNext').onclick=()=>changeDate(dateAdd(selectedDay,1));$('tideToday').onclick=()=>changeDate(today());$('tideNearest').onclick=()=>findPosition(true);
+  }
+  if(!index){status('地点データを読み込み中…');try{await getIndex()}catch(e){status('潮汐データの読み込みに失敗しました。潮汐タブを開き直してください。');return}
+   const years=index.years.map(Number);$('tideDate').min=Math.min(...years)+'-01-01';$('tideDate').max=Math.max(...years)+'-12-31';
+   try{station=localStorage.getItem('castory-tide-station')||''}catch{}
+   if(!index.stations[station]?.files[selectedDay.slice(0,4)])station=index.stations.OS?.files[selectedDay.slice(0,4)]?'OS':Object.values(index.stations).find(v=>v.files[selectedDay.slice(0,4)])?.code||'';
+   fillStations();
+  }
+  if(pendingPoint){const p=pendingPoint;pendingPoint=null;chooseNearest(p.lat,p.lon,p.name||'選択地点');return}
+  if(userPosition&&!explicitStation){chooseNearest(userPosition.lat,userPosition.lon,'現在地');return}
+  render();if(!explicitStation)findPosition();
+ }
+ function saveStation(){try{localStorage.setItem('castory-tide-station',station)}catch{}}
+ function changeDate(day){if(!validDate(day))return;selectedDay=day;$('tideDate').value=day;if(!index)return;if(!index.stations[station]?.files[day.slice(0,4)]){status('この地点・年の潮位データは未収録です。他の日付を選んでください');return}fillStations();render()}
+ async function readBundle(file){
+  if(bundleCache.has(file))return bundleCache.get(file);
+  const p=(async()=>{const r=await fetch('./tide-data/'+file);if(!r.ok)throw Error('HTTP '+r.status);
+   const bytes=new Uint8Array(await r.arrayBuffer());if(bytes[0]!==31||bytes[1]!==139)return JSON.parse(new TextDecoder().decode(bytes));if(typeof DecompressionStream==='undefined')throw Error('このブラウザは圧縮データに未対応です');const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(stream).json()})();
+  bundleCache.set(file,p);try{const b=await p;while(bundleCache.size>6)bundleCache.delete(bundleCache.keys().next().value);return b}catch(e){bundleCache.delete(file);throw e}
+ }
+ function dayOfYear(day){const d=new Date(day+'T00:00:00Z');return Math.round((d-Date.UTC(d.getUTCFullYear(),0,1))/86400000)}
+ async function render(){
+  const id=++fetchVersion,day=selectedDay,code=station,st=index?.stations[code],year=day.slice(0,4);if(!st||!st.files[year]){status('この地点・年の潮位データは未収録です');return}
+  status('潮位表を読み込み中…');
+  try{
+   const data=await readBundle(st.files[year]),rows=data[code],i=dayOfYear(day),current=rows?.[i];
+   if(id!==fetchVersion)return;if(!current)throw Error('日付データなし');
+   const hourly=current[0],events=current[1],next=rows[i+1]?.[0]?.[0];
+   status('');$('tideResult').hidden=false;$('tideChartTitle').textContent=st.name+'　'+day.slice(5).replace('-','/');
+   $('tideOfficial').href='https://www.data.jma.go.jp/kaiyou/db/tide/suisan/suisan.php?stn='+encodeURIComponent(code)+'&ys='+year+'&ms='+day.slice(5,7)+'&ds='+day.slice(8,10)+'&ye='+year+'&me='+day.slice(5,7)+'&de='+day.slice(8,10)+'&LV=DL&S_HILO=on&S_HRGR=on';
+   if(!$('tideStationNote').textContent)$('tideStationNote').textContent='表示地点：'+st.name;
+   draw(hourly,events,next,day);
+   for(const [id,type] of [['tideHigh',1],['tideLow',0]]){
+    const box=$(id);box.replaceChildren();const filtered=events.filter(e=>e[2]===type);
+    for(const [minute,height] of filtered){const row=document.createElement('div');row.className='tide-event-row';const t=document.createElement('span'),h=document.createElement('span');t.textContent=timeLabel(minute);h.textContent=height+'cm';row.append(t,h);box.append(row)}
+    if(!filtered.length)box.textContent='該当なし';
+   }
+   $('tideHourList').replaceChildren(...hourly.map((v,h)=>{const el=document.createElement('div');el.textContent=pad(h)+':00  '+v+'cm';return el}))
+  }catch(e){if(id===fetchVersion)status('潮位表を取得できませんでした。'+e.message+'。日付・地点を変更して再試行してください。')}
+ }
+ function draw(hourly,events,next,day){
+  const W=360,H=207,L=36,R=12,T=16,B=27,pl=W-L-R,ph=H-T-B;
+  const values=[...hourly,...events.map(e=>e[1]),...(Number.isFinite(next)?[next]:[])],min=Math.floor((Math.min(...values)-8)/25)*25,max=Math.ceil((Math.max(...values)+8)/25)*25;
+  const x=m=>L+pl*m/1440,y=v=>T+ph*(max-v)/Math.max(25,max-min);
+  const element=(tag,attrs,content)=>{const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(content!==undefined)node.textContent=content;return node};
+  const svg=element('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'気象庁予測潮位。横軸は時間、縦軸はセンチ'});
+  const step=Math.max(25,Math.ceil((max-min)/100)*25);
+  for(let v=min;v<=max;v+=step){svg.append(element('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#d8e5e4','stroke-width':1}));svg.append(element('text',{x:L-5,y:y(v)+3,'text-anchor':'end','font-size':10,fill:'#63757d'},v))}
+  for(let h=0;h<=24;h+=4){svg.append(element('line',{x1:x(h*60),x2:x(h*60),y1:T,y2:H-B,stroke:'#e5edeb','stroke-width':1}));svg.append(element('text',{x:x(h*60),y:H-8,'text-anchor':'middle',fill:'#63757d','font-size':10},pad(h)))}
+  // Insert the published extrema as samples, so chart maxima/minima match JMA values.
+  const points=hourly.map((v,h)=>[h*60,v]);if(Number.isFinite(next))points.push([1440,next]);
+  for(const [m,v] of events){const i=points.findIndex(a=>a[0]===m);if(i>=0)points[i]=[m,v];else points.push([m,v])}points.sort((a,b)=>a[0]-b[0]);
+  const path=points.map(([m,v],i)=>(i?'L':'M')+x(m)+' '+y(v)).join(' ');
+  svg.append(element('path',{d:path+' L'+x(points[points.length-1][0])+' '+(H-B)+' L'+L+' '+(H-B)+' Z',fill:'#d6eeec',stroke:'none'}));
+  svg.append(element('path',{d:path,fill:'none',stroke:'#087e77','stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  for(const [m,v,type] of events){svg.append(element('circle',{cx:x(m),cy:y(v),r:3.8,fill:type?'#d97732':'#277ea5',stroke:'white','stroke-width':1.2}))}
+  if(day===today()){const now=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number);const m=now[0]*60+now[1];svg.append(element('line',{x1:x(m),x2:x(m),y1:T,y2:H-B,stroke:'#0b252c','stroke-width':1,'stroke-dasharray':'3 3'}))}
+  const cursor=element('line',{x1:L,x2:L,y1:T,y2:H-B,stroke:'#173b54','stroke-width':1.2,visibility:'hidden'});const dot=element('circle',{cx:L,cy:T,r:4,fill:'#173b54',stroke:'white','stroke-width':1.5,visibility:'hidden'});svg.append(cursor,dot);
+  const selectHour=h=>{const hh=Math.max(0,Math.min(23,h)),v=hourly[hh],cx=x(hh*60);cursor.setAttribute('x1',cx);cursor.setAttribute('x2',cx);cursor.setAttribute('visibility','visible');dot.setAttribute('cx',cx);dot.setAttribute('cy',y(v));dot.setAttribute('visibility','visible');$('tideCursor').textContent=pad(hh)+':00　予測 '+v+'cm'};
+  let hour=0;svg.addEventListener('pointerdown',e=>{const b=svg.getBoundingClientRect(),m=(W*(e.clientX-b.left)/b.width-L)/pl*24;hour=Math.round(m);selectHour(hour)});
+  $('tideChart').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();hour=Math.max(0,Math.min(23,hour+(e.key==='ArrowRight'?1:-1)));selectHour(hour)}};
+  $('tideChart').replaceChildren(svg);$('tideCursor').textContent='グラフをタップすると時刻と潮位を表示';
+ }
+ function location(lat,lon){userPosition={lat,lon};if(index&&initialized&&!explicitStation&&$('tidePage').classList.contains('active')&&!pendingPoint)chooseNearest(lat,lon,'現在地')}
+ function forPoint(lat,lon,name){pendingPoint={lat,lon,name};explicitStation=true;open()}
+ return {open,location,forPoint,dayOfYear,dateAdd,distance};
+})();
+window.CastoryTide=CastoryTide;
