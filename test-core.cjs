@@ -1,0 +1,28 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const inputState={};
+const storage=new Map;
+const code=fs.readFileSync('public/app.js','utf8').split("$(\x27addTop\x27).onclick")[0];
+const ctx=vm.createContext({console,crypto:require('node:crypto'),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:id=>inputState[id]??(inputState[id]={value:'',classList:{toggle(){}}})},setTimeout,clearTimeout});
+vm.runInContext(code,ctx);
+function check(s){return vm.runInContext(s,ctx)}
+assert.equal(check("formattedLure({lure:'フォルテン',lureSize:40,lureUnit:'g'})"),'フォルテン 40g');
+assert.equal(check("formattedLure({lure:'ワーム',lureSize:2.8,lureUnit:'inch'})"),'ワーム 2.8inch');
+assert.equal(check("formattedLure({lure:'エサ'})"),'エサ');
+assert.equal(check("validPoint({latitude:0,longitude:0})"),true);
+assert.equal(check("validPoint({latitude:null,longitude:null})"),false);
+assert.equal(check("validPoint({latitude:91,longitude:135})"),false);
+assert.equal(check("amount({count:'3'})"),3);
+assert.equal(check("amount({count:'0'})"),1);
+assert.equal(check("amount({count:'5.8'})"),5);
+assert.equal(check("persist([{id:'x',species:'マアジ',count:3}])"),true);
+assert.equal(check("records.length"),1);
+check("records=[];load()");
+assert.equal(check("records[0].species"),'マアジ');
+check("records=[{species:'マアジ',count:3},{species:'マゴチ',count:2},{species:'マアジ',count:1}]");
+assert.equal(check("JSON.stringify(aggregate(r=>r.species))"),JSON.stringify([['マアジ',4],['マゴチ',2]]));
+assert.equal(check("normalizeImport({id:'r',species:'メバル',latitude:35,longitude:135,count:4,photo:'javascript:bad'}).photo"),'');
+assert.equal(check("normalizeImport({id:'r',species:'メバル',count:4}).count"),4);
+assert.throws(()=>check("normalizeImport({species:' '})"));
+assert.equal(check("csvCell('=bad')"),'"\'=bad"');
+console.log('PASS: formatting, decimal units, coordinates, counts, persistence, aggregation, import validation, CSV sanitization');

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b252c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="魚種を問わず、釣果と仕掛け、釣り場を記録する釣果ノート。">
+<title>CASTORY | キャストリー</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="./style.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header class="app-header">
+  <a class="brand" href="#map" aria-label="CASTORY ホーム"><span class="brand-mark"><span></span></span><div><strong>CAST<span>ORY</span></strong><small>釣果ノート</small></div></a>
+  <button id="addTop" class="primary small"><span aria-hidden="true">＋</span> 記録する</button>
+</header>
+<main>
+  <section id="mapPage" class="page active" aria-labelledby="mapHeading">
+    <div class="map-top"><div><h1 id="mapHeading">釣果マップ</h1><p id="mapCount">記録したポイントを地図で確認</p></div><button class="icon-button" id="locate" title="現在地へ移動" aria-label="現在地へ移動">◎</button></div>
+    <div class="map-wrap">
+      <div id="map" aria-label="釣果地図"></div>
+      <div id="mapFallback" class="map-fallback hidden"><span>◎</span><p>地図を表示できません。</p><small>釣果の入力・一覧は引き続き使えます。</small></div>
+      <div class="map-actions"><button id="mapType" class="floating-button">航空写真</button><button id="mapAdd" class="floating-button" aria-pressed="false">地点を選択</button></div>
+      <div id="mapHint" class="map-hint hidden">記録したい地点を地図でタップ</div>
+    </div>
+    <div class="map-footer"><span class="legend-dot"></span><span>釣果地点</span><span class="push"></span><button class="subtle" id="recentLink">記録一覧を見る</button></div>
+    <div class="latest"><div class="section-title"><h2>最近の釣果</h2><span id="recentCount"></span></div><div id="recentRecords"></div></div>
+  </section>
+  <section id="listPage" class="page" aria-labelledby="listHeading">
+    <div class="page-title"><div><h1 id="listHeading">釣果一覧</h1><p id="listCount"></p></div></div>
+    <div class="filter-row"><input id="search" type="search" placeholder="魚種・ルアー・場所で検索" aria-label="釣果検索"><select id="speciesFilter" aria-label="魚種で絞り込み"><option value="">すべての魚種</option></select></div>
+    <div id="recordList" class="records"></div>
+  </section>
+  <section id="statsPage" class="page" aria-labelledby="statsHeading">
+    <div class="page-title"><div><h1 id="statsHeading">統計</h1><p>蓄積した釣果を振り返る</p></div></div>
+    <div id="statsSummary" class="stat-grid"></div>
+    <div class="panel"><h2>魚種別</h2><div id="speciesStats" class="bars"></div></div>
+    <div class="panel"><h2>月別釣果</h2><div id="monthStats" class="bars"></div></div>
+    <div class="panel"><h2>釣法別</h2><div id="methodStats" class="bars"></div></div>
+    <div class="panel"><h2>ルアー・仕掛け別</h2><div id="lureStats" class="bars"></div></div>
+  </section>
+  <section id="settingsPage" class="page" aria-labelledby="settingsHeading">
+    <div class="page-title"><div><h1 id="settingsHeading">設定</h1><p>記録とバックアップの管理</p></div></div>
+    <div class="panel"><h2>データ管理</h2><p class="muted">この端末のブラウザに釣果を保存します。端末の変更やブラウザデータの消去に備えて、バックアップを保存してください。</p>
+      <button id="exportBtn" class="setting-button"><span>JSONバックアップを保存</span><span>↓</span></button>
+      <button id="csvBtn" class="setting-button"><span>CSVで出力</span><span>↓</span></button>
+      <button id="importBtn" class="setting-button"><span>バックアップを読み込む</span><span>→</span></button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <div class="panel"><h2>ホーム画面に追加</h2><p class="muted">iPhoneではSafariの共有メニューから「ホーム画面に追加」を選択。Androidではブラウザのメニューからインストールできます。</p></div>
+    <div class="panel"><h2>このアプリについて</h2><p class="muted">CASTORY v1.0 · 総合釣果ノート<br>個人用の釣果記録。ルアーや魚種は自由入力です。初版は端末内保存で、アカウント同期やAI分析は未搭載です。</p></div>
+  </section>
+</main>
+<nav class="tabs" aria-label="メインメニュー">
+  <button class="tab active" data-page="map" aria-current="page"><span class="nav-icon">⌖</span>マップ</button>
+  <button class="tab" data-page="list"><span class="nav-icon">☷</span>釣果一覧</button>
+  <button class="tab" data-page="stats"><span class="nav-icon">▥</span>統計</button>
+  <button class="tab" data-page="settings"><span class="nav-icon">⚙</span>設定</button>
+</nav>
+<dialog id="recordDialog" class="sheet">
+  <form id="recordForm">
+    <div class="sheet-header"><div><h2 id="formTitle">釣果を記録</h2><p>必須項目は魚種のみ</p></div><button type="button" class="icon-button close" id="closeForm" aria-label="閉じる">×</button></div>
+    <div class="form-body">
+      <input type="hidden" id="recordId"><input type="hidden" id="photoData"><input type="hidden" id="latitude"><input type="hidden" id="longitude">
+      <div class="form-section">
+        <h3>釣果</h3>
+        <label><span>魚種 <span class="required">必須</span></span><input id="species" list="speciesHistory" placeholder="例：マアジ、ブラックバス" required maxlength="80"><datalist id="speciesHistory"></datalist></label>
+        <div class="field-row"><label>日付<input type="date" id="date"></label><label>時間<input type="time" id="time"></label></div>
+        <div class="field-row"><label>全長（cm）<input type="number" inputmode="decimal" id="fishLength" min="0" max="1000" step="any" placeholder="例：25"></label><label>匹数<input type="number" inputmode="numeric" id="count" min="1" max="10000" step="1" value="1"></label></div>
+        <div class="field-row"><label>重量<input type="number" inputmode="decimal" id="fishWeight" min="0" max="1000000" step="any" placeholder="任意"></label><label>単位<select id="fishWeightUnit"><option>g</option><option>kg</option></select></label></div>
+      </div>
+      <div class="form-section">
+        <h3>釣り方・仕掛け</h3>
+        <label>釣法<input id="method" list="methodHistory" placeholder="例：アジング、ショアジギング" maxlength="100"><datalist id="methodHistory"></datalist></label>
+        <label>ルアー・仕掛け名<input id="lure" list="lureHistory" placeholder="例：フォルテン、ジグヘッド" maxlength="120"><datalist id="lureHistory"></datalist></label>
+        <div class="field-row size-row"><label>サイズ<input id="lureSize" type="number" inputmode="decimal" min="0" max="100000" step="any" placeholder="例：40"></label><label>単位<select id="lureUnit"><option value="">選択</option><option>g</option><option>oz</option><option>mm</option><option>cm</option><option>inch</option><option>号</option><option>番</option></select></label></div>
+        <label>カラー<input id="color" list="colorHistory" placeholder="例：ブルーピンク" maxlength="80"><datalist id="colorHistory"></datalist></label>
+      </div>
+      <div class="form-section">
+        <h3>釣り場・条件</h3>
+        <label>釣り場<input id="location" list="locationHistory" placeholder="例：○○漁港、琵琶湖" maxlength="120"><datalist id="locationHistory"></datalist></label>
+        <div class="location-control"><button type="button" id="chooseGps" class="secondary">現在地を記録</button><small id="coordText">地点は未設定</small><button type="button" id="clearGps" class="subtle hidden">解除</button></div>
+        <div class="field-row"><label>天気<select id="weather"><option value="">未記録</option><option>晴れ</option><option>曇り</option><option>雨</option><option>雪</option></select></label><label>潮汐<select id="tide"><option value="">未記録</option><option>大潮</option><option>中潮</option><option>小潮</option><option>長潮</option><option>若潮</option></select></label></div>
+        <div class="field-row"><label>気温（℃）<input type="number" inputmode="decimal" step="any" min="-60" max="70" id="airTemp"></label><label>水温（℃）<input type="number" inputmode="decimal" step="any" min="-10" max="70" id="waterTemp"></label></div>
+        <div class="field-row"><label>風向<select id="wind"><option value="">未記録</option><option>無風</option><option>北</option><option>北東</option><option>東</option><option>南東</option><option>南</option><option>南西</option><option>西</option><option>北西</option></select></label><label>風速（m/s）<input id="windSpeed" type="number" inputmode="decimal" step="any" min="0" max="100"></label></div>
+      </div>
+      <div class="form-section"><h3>写真・メモ</h3>
+        <label class="photo-pick" id="photoLabel"><input type="file" id="photoInput" accept="image/*"><span id="photoPrompt">＋ 写真を追加</span><img id="preview" alt="釣果写真のプレビュー" hidden></label><button type="button" id="removePhoto" class="subtle hidden">写真を削除</button>
+        <label>メモ<textarea id="note" rows="3" maxlength="2000" placeholder="ヒットパターン、レンジ、アクションなど"></textarea></label>
+      </div>
+    </div>
+    <div class="sheet-footer"><button type="submit" id="saveRecord" class="primary">保存する</button></div>
+  </form>
+</dialog>
+<dialog id="detailDialog" class="sheet"><div class="sheet-header"><h2>釣果の詳細</h2><button class="icon-button close" id="closeDetail" aria-label="閉じる">×</button></div><div id="detailContent" class="detail-body"></div><div class="sheet-footer detail-actions"><button id="deleteRecord" class="danger">削除</button><button id="editRecord" class="primary">編集</button></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
