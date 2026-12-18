@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {matches,sort,seasonDistance}=require('./public/spot-catches.js');
+const spot={spotKey:'fishing:test',name:'テスト漁港',lat:35,lon:135,aliases:['テスト港']};
+assert(matches({spotKey:'fishing:test',location:'以前の名前',lat:35,lon:135},spot));
+assert(!matches({spotKey:'fishing:other',location:'テスト漁港',lat:35,lon:135},spot));
+assert(matches({location:'テスト　漁港',lat:null,lon:null},spot));
+assert(matches({location:'テスト港',lat:35,lon:135},spot));
+assert(!matches({location:'テスト漁港',lat:40,lon:140},spot));
+assert(matches({location:'',lat:35.0003,lon:135},spot));
+assert(!matches({location:'',lat:35.005,lon:135},spot));
+assert.equal(seasonDistance('2024-12-31','2025-01-01'),1);
+assert.equal(seasonDistance('2024-02-29','2025-03-01'),1);
+assert.equal(seasonDistance('not a date','2025-03-01'),Infinity);
+const records=[{id:'a',day:'2026-12-01'},{id:'b',day:'2025-12-18'},{id:'c',day:'2024-12-18'},{id:'d',day:'2026-12-17'},{id:'e',day:'2026-12-17',time:'22:00'}];
+assert.deepEqual(sort(records,'new','2026-12-18').map(x=>x.id),['e','d','a','b','c']);
+assert.deepEqual(sort(records,'season','2026-12-18').map(x=>x.id),['b','c','e','d','a']);
+console.log('PASS: spot ID, name, aliases, GPS proximity, calendar wrapping, seasonal and chronological sorting');
