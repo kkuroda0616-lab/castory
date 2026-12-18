@@ -13,8 +13,8 @@ const cp=require('node:child_process');
     // External map dependencies can be unreachable in CI; test the fallback and all local functionality.
     await page.route('https://unpkg.com/**',route=>route.abort());
     await page.goto('http://localhost:8765/');
-    assert.equal(await page.locator('#mapHeading').innerText(),'釣果マップ');
-    assert.equal(await page.locator('#mapFallback').isVisible(),true);
+    assert.equal(await page.locator('#fishingMapFrame').isVisible(),true);
+    assert.equal(await page.getByText('最近の釣果',{exact:true}).count(),0);
     await page.locator('#addTop').click();
     await page.locator('#species').fill('マアジ');
     await page.locator('#fishLength').fill('24.5');

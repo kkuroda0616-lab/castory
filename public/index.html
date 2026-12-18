@@ -10,9 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="./style.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
 <script src="./app.js" defer></script>
 </head>
 <body>
@@ -21,16 +19,8 @@
   <button id="addTop" class="primary small"><span aria-hidden="true">＋</span> 記録する</button>
 </header>
 <main>
-  <section id="mapPage" class="page active" aria-labelledby="mapHeading">
-    <div class="map-top"><div><h1 id="mapHeading">釣果マップ</h1><p id="mapCount">記録したポイントを地図で確認</p></div><button class="icon-button" id="locate" title="現在地へ移動" aria-label="現在地へ移動">◎</button></div>
-    <div class="map-wrap">
-      <div id="map" aria-label="釣果地図"></div>
-      <div id="mapFallback" class="map-fallback hidden"><span>◎</span><p>地図を表示できません。</p><small>釣果の入力・一覧は引き続き使えます。</small></div>
-      <div class="map-actions"><button id="mapType" class="floating-button">航空写真</button><button id="mapAdd" class="floating-button" aria-pressed="false">地点を選択</button></div>
-      <div id="mapHint" class="map-hint hidden">記録したい地点を地図でタップ</div>
-    </div>
-    <div class="map-footer"><span class="legend-dot"></span><span>釣果地点</span><span class="push"></span><button class="subtle" id="recentLink">記録一覧を見る</button></div>
-    <div class="latest"><div class="section-title"><h2>最近の釣果</h2><span id="recentCount"></span></div><div id="recentRecords"></div></div>
+  <section id="mapPage" class="page active" aria-label="釣り場マップ">
+    <iframe id="fishingMapFrame" title="釣り場・水深マップ" src="./fishing-map.html" allow="geolocation"></iframe>
   </section>
   <section id="listPage" class="page" aria-labelledby="listHeading">
     <div class="page-title"><div><h1 id="listHeading">釣果一覧</h1><p id="listCount"></p></div></div>
@@ -54,7 +44,7 @@
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
     <div class="panel"><h2>ホーム画面に追加</h2><p class="muted">iPhoneではSafariの共有メニューから「ホーム画面に追加」を選択。Androidではブラウザのメニューからインストールできます。</p></div>
-    <div class="panel"><h2>このアプリについて</h2><p class="muted">CASTORY v1.0 · 総合釣果ノート<br>個人用の釣果記録。ルアーや魚種は自由入力です。初版は端末内保存で、アカウント同期やAI分析は未搭載です。</p></div>
+    <div class="panel"><h2>このアプリについて</h2><p class="muted">CASTORY v1.1 · 総合釣果ノート<br>個人用の釣果記録。ルアーや魚種は自由入力です。初版は端末内保存で、アカウント同期やAI分析は未搭載です。</p></div>
   </section>
 </main>
 <nav class="tabs" aria-label="メインメニュー">

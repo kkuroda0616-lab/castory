@@ -25,4 +25,7 @@ assert.equal(check("normalizeImport({id:'r',species:'メバル',latitude:35,long
 assert.equal(check("normalizeImport({id:'r',species:'メバル',count:4}).count"),4);
 assert.throws(()=>check("normalizeImport({species:' '})"));
 assert.equal(check("csvCell('=bad')"),'"\'=bad"');
-console.log('PASS: formatting, decimal units, coordinates, counts, persistence, aggregation, import validation, CSV sanitization');
+assert.equal(check("normalizeMapPoint({name:'ポイント',lat:34.7,lon:135.5,color:'#ff0099'}).color"),'#ff0099');
+assert.equal(check("normalizeMapPoint({name:'ポイント',lat:34.7,lon:135.5,color:'bad'}).color"),'#e4ab35');
+assert.equal(check("normalizeMapPoint({name:'ポイント',lat:99,lon:135.5})"),null);
+console.log('PASS: map points, formatting, decimal units, coordinates, counts, persistence, aggregation, import validation, CSV sanitization');

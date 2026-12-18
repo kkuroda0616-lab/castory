@@ -1,0 +1,345 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CASTORY 釣り場マップ</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
+:root{--navy:#173b54;--muted:#566d7c;--line:#d8e2e7;--bg:#f3f7f9}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Meiryo',sans-serif;color:#173b54;background:var(--bg);height:100vh;height:100dvh;display:flex;flex-direction:column}header{background:#fff;border-bottom:1px solid var(--line);padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:19px;margin:0;letter-spacing:.03em}header small{font-size:11px;color:var(--muted)}button,select,input{font:inherit}button,select{border:1px solid #b7c9d2;border-radius:8px;background:white;color:var(--navy);padding:8px 10px;cursor:pointer}button:active{background:#e1edf3}button.primary{background:#173b54;color:white;border-color:#173b54}#main{display:flex;flex:1;min-height:0}aside{width:300px;flex-shrink:0;background:white;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}#filters{padding:12px;display:grid;gap:7px;border-bottom:1px solid var(--line)}#filter,#search{width:100%;padding:9px;border:1px solid #bdcdd5;border-radius:7px}#spots{overflow:auto;flex:1;padding:4px 10px 10px}.area{font-size:11px;color:#6a8290;letter-spacing:.06em;font-weight:700;padding:12px 5px 5px}.spot{width:100%;text-align:left;border:0;border-bottom:1px solid #edf1f3;border-radius:0;padding:9px 5px;display:flex;align-items:center;gap:8px}.dot{width:9px;height:9px;border-radius:50%;background:#227aa6;flex:none}.spot.active{background:#e5f2fa}.spot small{display:block;color:#637a88;font-size:10px;margin-top:3px}#mapWrap{position:relative;flex:1;min-width:0}#map{height:100%;width:100%;background:#dfeaf0}#mapmsg{position:absolute;z-index:600;top:12px;left:50%;transform:translateX(-50%);background:#fff8e6;border:1px solid #d9bd78;padding:8px 12px;border-radius:8px;font-size:12px;max-width:70%;display:none;pointer-events:none}#tools{position:absolute;z-index:800;top:10px;right:10px;width:235px;background:rgba(255,255,255,.96);box-shadow:0 1px 7px #14374f25;border:1px solid #cfdae0;border-radius:10px;padding:10px;display:grid;gap:7px;font-size:12px}#tools select{width:100%;padding:6px;font-size:12px}.check{display:flex;align-items:center;gap:4px;line-height:1.3}.check input{accent-color:#173b54}.rings{display:flex;gap:10px;flex-wrap:wrap}.rings label{white-space:nowrap}.r25{color:#008a77}.r50{color:#c17600}.r100{color:#c63352}#details{position:absolute;z-index:700;bottom:34px;left:10px;max-width:min(350px,calc(100% - 20px));background:rgba(255,255,255,.96);padding:9px 12px;border-radius:9px;box-shadow:0 1px 6px #173b5420;font-size:11px;line-height:1.5}#details strong{font-size:13px}#details a{color:#0d6b9d}#coords{font-variant-numeric:tabular-nums;color:var(--muted)}.portlabel{font-size:12px;font-weight:600;color:#153b55;background:#fff;border:1px solid #c6d9e5;box-shadow:0 1px 3px #0002;padding:3px 5px}.leaflet-tooltip.ringlabel{background:#fff9;border:0;box-shadow:none;font-weight:700}.casticon{background:#d72f48;border:2px solid white;border-radius:50%;box-shadow:0 0 0 2px #d72f48}.crosshair{cursor:crosshair!important}details summary{cursor:pointer;font-weight:600}#help{padding:9px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);line-height:1.5;overflow:auto;max-height:35%}#help a{color:#0c6595}#toggleList{display:none}.map-note{font-size:10px;color:#637a88;line-height:1.35}.leaflet-control-attribution{font-size:9px!important;max-width:90vw;white-space:normal}.leaflet-popup-content{line-height:1.5}.leaflet-popup-content a{color:#0d6b9d}@media(max-width:720px){header{padding:7px 9px}h1{font-size:16px}header small{display:none}#toggleList{display:block;font-size:12px;padding:7px}aside{display:none;position:absolute;z-index:1000;top:0;bottom:0;left:0;width:min(84vw,320px);box-shadow:5px 0 20px #0003}#main{position:relative}aside.open{display:flex}#tools{width:175px;top:8px;right:8px;padding:7px;gap:5px;font-size:11px}#tools select{font-size:11px}.rings{gap:4px}#details{bottom:34px;padding:6px 8px;font-size:10px;max-width:calc(100% - 20px)}#details strong{font-size:12px}.map-note{font-size:9px}#help{max-height:40%}}
+
+#tools{max-height:65%;overflow:auto}.depth-tag{color:#075787;background:#fff9;border:0;box-shadow:none;font-weight:700}.marine-label{color:#074b7a;background:#fff9;border:0;box-shadow:none;font-weight:700}#marineHelp{font-size:10px;line-height:1.4}#marineHelp a{color:#12628e}#depthImport{width:100%;font-size:10px}#depthInfo{font-size:10px;color:#526a79;line-height:1.4}.fishing-marker{background:transparent;border:0}.point-symbol{display:flex;align-items:center;justify-content:center;width:17px;height:17px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;box-shadow:0 0 2px #172b3880;background:#44b9df}.point-symbol.added{background:#98d64b}.point-symbol.prohibited{background:#d71f36;width:23px;height:23px;position:relative}.point-symbol.prohibited:after{content:'';display:block;width:13px;height:4px;background:#fff;border-radius:1px}.point-symbol.restricted{background:#f0a326;color:#503300;font:bold 14px Arial;width:21px;height:21px}.point-symbol.portcandidate{background:#85939b}.point-symbol.coastal{background:#8738cb}.point-symbol.other{background:#8c80ae}.point-legend{display:flex;flex-wrap:wrap;gap:5px 9px;font-size:10px;color:#526a79}.point-legend span{display:inline-flex;align-items:center;gap:4px}.point-legend .point-symbol{width:14px;height:14px;box-shadow:none;border-width:1px}.point-legend .point-symbol.prohibited:after{width:8px;height:3px}.point-legend .point-symbol.restricted{font-size:10px}.status-text{font-weight:700}.status-text.prohibited{color:#c31830}.status-text.restricted{color:#956000}.status-text.unknown{color:#516875}
+#ledger{width:min(540px,94vw);height:min(720px,90dvh);padding:16px;color:var(--navy);border:none;border-radius:14px}
+#ledger[open]{display:flex;flex-direction:column;gap:8px}
+#ledger::backdrop{background:#09233788}
+#ledger form,#ledger footer,#ledgerRows>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ledger p,#ledgerCount{margin:0;font-size:13px;color:var(--muted)}
+#ledger input,#ledger select{padding:9px;border:1px solid #b6c8d3;border-radius:6px;font-size:16px;min-width:0}
+#ledgerRows{overflow:auto;flex:1;min-height:0}
+#ledgerRows>div{border-bottom:1px solid var(--line)}
+#ledgerRows button{white-space:pre-line;text-align:left;flex:1;border:0;line-height:1.6;overflow-wrap:anywhere}
+#ledgerRows a{font-size:13px;padding:12px 4px;color:#075787}
+#ledger button:disabled{opacity:.45}
+.point-symbol.watercheck{background:white;border:3px dashed #8738cb}
+
+/* CASTORY integrated map: map-first, compact controls and consistent pin colors. */
+:root{--navy:#0b252c;--muted:#63757d;--line:#dce5e1;--bg:#f2f5f4}
+body{overflow:hidden}
+.map-toolbar{flex-direction:column;align-items:stretch;gap:6px;padding:7px 9px;flex:none}
+.map-search-row,.map-button-row{display:flex;align-items:center;gap:6px}
+.map-search-row #search{flex:1;min-width:0;font-size:16px;padding:8px 10px}
+.map-toolbar button{font-size:12px;white-space:nowrap;padding:8px 9px}
+.map-button-row{justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+.map-button-row button{flex:1}
+#toggleList{display:block}#main{position:relative}
+#side{display:none;position:absolute;z-index:1000;top:0;bottom:0;left:0;width:min(86vw,340px);box-shadow:5px 0 20px #0003}
+#side.open{display:flex}
+#tools{display:none;width:min(250px,76vw);max-height:75%}
+#tools.opened{display:grid}
+#details{max-height:32%;overflow:auto;max-width:min(390px,calc(100% - 20px));bottom:25px}
+#details.collapsed{display:none}.detail-heading{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#closeInfo{padding:2px 8px;font-size:16px;border:0}
+.detail-actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.detail-actions button{padding:5px 8px;font-size:11px}
+#mapmsg{top:8px;max-width:75%;text-align:center}
+.point-symbol:not(.prohibited){background:#44b9df;border:2px solid #fff;color:#124353;width:17px;height:17px}
+.point-symbol.prohibited{background:#d71f36}
+.point-legend .point-symbol:not(.prohibited){width:14px;height:14px}
+.custom-point,.point-symbol.personal-demo,.favorite-swatch{display:block;width:17px;height:17px;transform:rotate(45deg);border:2px solid white;border-radius:4px;background:#e4ab35;box-shadow:0 0 0 1px #0b252c60}
+.favorite-row{display:flex;align-items:center;gap:6px;margin:4px 0}.favorite-row button:first-of-type{flex:1;text-align:left;overflow-wrap:anywhere;min-width:0}.favorite-row button{font-size:11px;padding:6px}.favorite-swatch{flex:none;width:12px;height:12px}
+.catch-demo{width:12px;height:12px;background:#168a68;border:2px solid white;box-shadow:0 0 0 1px #527d72;border-radius:50%}
+#pointDialog{border:0;border-radius:14px;width:min(92vw,420px);padding:17px;color:var(--navy);max-height:90%;overflow:auto}
+#pointDialog::backdrop{background:#092337a0}#pointForm{display:grid;gap:12px}#pointForm h2,#pointForm p{margin:0}#pointForm p{font-size:12px;color:var(--muted)}
+#pointForm label{display:grid;gap:5px;font-size:13px;font-weight:600}#pointName,#pointNote{width:100%;padding:10px;border:1px solid #b7c9d2;border-radius:8px;font:inherit;font-size:16px}
+#pointForm .color-label{display:flex;align-items:center;justify-content:space-between}#pointColor{width:70px;height:40px;border:1px solid #b7c9d2;background:#fff;border-radius:8px}
+.point-buttons{display:flex;gap:6px;justify-content:flex-end}.point-buttons button{flex:1}.delete{color:#af293e}
+@media(min-width:721px){.map-toolbar{flex-direction:row;align-items:center;justify-content:space-between}.map-search-row{flex:1;max-width:500px}.map-button-row{justify-content:flex-end;flex:1}.map-button-row button{flex:0 1 auto}}
+</style></head><body><dialog id="ledger" aria-labelledby="ledgerTitle">
+<form method="dialog"><strong id="ledgerTitle">全国の調査台帳</strong><button>閉じる</button></form>
+<p>出典ごとの記録です。同じ場所の別記録や、閉場・未確認の地点を含みます。</p>
+<input type="search" id="ledgerQuery" aria-label="台帳検索" placeholder="名称・都道府県・状態で検索">
+<select id="ledgerGroup" aria-label="台帳の種類"><option value="">すべての記録</option><option value="archive">またいこう台帳</option><option>磯・岬</option><option>海岸・浜</option><option>釣り施設</option><option>港湾</option><option>地点調査</option></select>
+<div id="ledgerCount" aria-live="polite"></div>
+<div id="ledgerRows"></div>
+<footer><button id="prevPage">前へ</button><span id="pageNo"></span><button id="nextPage">次へ</button></footer>
+</dialog>
+<dialog id="pointDialog" aria-labelledby="pointTitle"><form id="pointForm"><h2 id="pointTitle">マイ地点を登録</h2><p id="pointCoord"></p><label>地点名<input id="pointName" required maxlength="100" placeholder="例：アジングポイント"></label><label class="color-label">ピンの色<input type="color" id="pointColor" value="#e4ab35"></label><label>メモ（任意）<textarea id="pointNote" rows="2" maxlength="500"></textarea></label><div class="point-buttons"><button type="button" id="removePoint" class="delete" hidden>削除</button><button type="button" id="cancelPoint">キャンセル</button><button type="submit" class="primary">保存</button></div></form></dialog>
+
+<header class="map-toolbar">
+  <div class="map-search-row"><input id="search" aria-label="釣り場検索" placeholder="釣り場名・地域で検索" autocomplete="off"><button id="toggleList">地点一覧</button></div>
+  <div class="map-button-row"><button id="gps" aria-label="現在地へ移動">現在地</button><button id="all">全国</button><button id="toggleTools" aria-expanded="false">表示設定</button><button id="castToggle" aria-pressed="false">キャスト円 OFF</button><button id="addPoint">＋地点</button></div>
+</header><div id="main"><aside id="side"><div id="filters"><select id="filter"><option value="">全エリア</option></select><button id="openLedger">全国の調査台帳を検索</button><button id="save">円の位置をマイ地点登録</button><div id="favList"></div><input id="latlon" placeholder="緯度, 経度 で移動"><button id="goto">座標へ移動</button><span class="map-note">ピンは資料の代表地点。実際の立ち位置に円を移動してね。</span></div><div id="spots"></div><details id="help"><summary>データ出典・注意事項</summary><p>通常地図では陸上の等高線を使用しません。予備の地理院地図には等高線が含まれます。水深を推測で補完していません。</p><p>海の等深線：海上保安庁「海しる」API由来（2025年10月14日取得の<a href="https://github.com/shiwaku/msil-api-geojson-get" target="_blank" rel="noopener">公開GeoJSON</a>を全国釣行マップで形式変換）。このサービスは、海しるAPIを利用して取得した情報をもとに作成しているが、サービスの内容は海上保安庁によって保証されたものではない。グリッド由来の広域参考線であり、25〜100m先の正確な水深や航行には使用できません。<a href="https://www.msil.go.jp/" target="_blank" rel="noopener">出典：海しる</a>。</p><p>10m線は<a href="https://www.biodic.go.jp/shapedata/kg.html">環境省生物多様性センター 第5回海辺調査</a>（<a href="https://www.biodic.go.jp/kiso/99/umibe.html">1997～2001年度</a>）の海辺浅海域データを加工。水深−10mの線のみを抽出。現在の水深と異なります。航海には使用できません。<a href="https://www.biodic.go.jp/shapedata/download.html" target="_blank" rel="noopener">元データ</a>。現在の港湾形状とは一致しない場合があります。</p><p>通常地図：<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>。白地図・予備地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>。通常地図にフェリー航路等が表示される場合があります。白地図は拡大時に詳細が不足することがあります。釣り関連地点：<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors（ODbL）</a>の公開タグを参照。釣り可能と保証するものではありません。登録済み33地点は従来資料の代表点。一部の地点からアングラーズの掲載ページにリンクしています。追加地点の出典は各ピンに掲載。<a href="https://choka-archive.com/credits/">またいこう</a>経由を含むOSM（<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>）と <a href="https://docs.overturemaps.org/attribution/">Overture Maps Places</a>（2026年12月16日版を抽出・加工、© Foursquare Labs, Inc. ほか、<a href="https://japan-fishing-depth-data.onrender.com/NOTICE.txt">NOTICE</a>・<a href="https://japan-fishing-depth-data.onrender.com/Apache-2.0.txt">Apache 2.0</a>・<a href="https://japan-fishing-depth-data.onrender.com/CDLA-Permissive-2.0.txt">CDLA Permissive 2.0</a>）を使用。確認保留のピンは施設の参考位置で、釣り座や入場の可否は未確認です。港湾候補は海しる由来の港湾位置データであり、釣り場ではありません。初期状態では非表示です。</p><p><a href="https://www.msil.go.jp/" target="_blank">海上保安庁「海しる」</a>の等深線も参考にできます（別サイト）。海図・航行用途ではありません。最新の立入・釣り規制は現地掲示を優先。</p><p>全国の地図を表示できます。固定登録は33地点（釣り場以外の目安を含む）。お気に入りは端末内に保存します。地図・外部サービスはネット接続が必要です。地図の表示は実機未検証です。地点ごとの出典はピンを押すと確認できます。</p></details></aside><div id="mapWrap"><div id="map"></div><div id="mapmsg"></div><div id="tools"><strong>地図・等深線</strong><span class="map-note" id="baseStatus">軽量地図（等高線なし・APIキー不要）</span><select id="baseSelect" aria-label="背景地図"><option value="osm">通常地図（等高線なし）</option><option value="aerial">航空写真</option><option value="blank">白地図（広域用）</option><option value="pale">地理院地図（予備・等高線あり）</option></select><strong>海の水深線（広域参考）</strong><label class="check"><input type="checkbox" data-depth="10" checked><span style="color:#008982;font-weight:700">10m</span></label><small id="tenInfo">10m 配信確認中</small><label class="check"><input type="checkbox" data-depth="20" checked><span style="color:#067cb9;font-weight:700">20m</span></label><label class="check"><input type="checkbox" data-depth="50"><span style="color:#2854ab;font-weight:700">50m</span></label><label class="check"><input type="checkbox" data-depth="100"><span style="color:#694da4;font-weight:700">100m</span></label><div id="depthInfo">水深線の読込準備中</div><details id="marineHelp"><summary>手元の10m線ZIPを追加する（任意）</summary><p>1997～2001年度調査。追加分は端末内のみで表示。<a href="https://www.biodic.go.jp/shapedata/download.html" target="_blank" rel="noopener">全国の元データ</a>。<a href="https://www.biodic.go.jp/shapedata/kg/kg_23.zip" target="_blank" rel="noopener">愛知ZIP</a> / <a href="https://www.biodic.go.jp/shapedata/kg/kg_22.zip" target="_blank" rel="noopener">静岡ZIP</a>を取得し、そのまま選択。</p><input id="depthImport" type="file" accept=".zip,application/zip" multiple><button id="clearLocalDepth" type="button">旧調査線を消去</button><div id="localDepthInfo"></div></details><strong>キャスト半径</strong><div class="rings"><label class="r25"><input type="checkbox" data-ring="25" checked>25m</label><label class="r50"><input type="checkbox" data-ring="50" checked>50m</label><label class="r100"><input type="checkbox" data-ring="100" checked>100m</label></div><button id="place">地図をタップして円を置く</button><button id="jump">円を拡大表示</button><label class="check"><input id="pins" type="checkbox" checked>登録地点ピン</label><label class="check"><input id="nearPins" type="checkbox" checked>周辺の釣り場ピン</label><label class="check"><input id="pendingPins" type="checkbox">追加候補（座標確認保留）</label><label class="check"><input id="coastPins" type="checkbox">海岸・磯・岬（水際未確認含む）</label><label class="check"><input id="portPins" type="checkbox">港湾候補（釣り可否未確認）</label><a href="https://anglers.jp/areas" target="_blank" rel="noopener" style="font-size:11px">アングラーズの釣り場一覧</a><div class="point-legend"><span><i class="point-symbol"></i>釣り場・参考地点</span><span><i class="point-symbol prohibited"></i>釣り禁止</span><span><i class="point-symbol personal-demo"></i>マイ地点（任意色）</span><span><i class="catch-demo"></i>自分の釣果</span></div><div class="map-note">水色は釣り許可を保証しません。規制・未確認情報は各地点の詳細を確認。</div><label class="check"><input id="personalPins" type="checkbox" checked>マイ地点ピン</label><label class="check"><input id="catchPins" type="checkbox" checked>自分の釣果ピン</label><div id="pointsInfo" class="map-note">拡大すると周辺ポイントを表示</div></div><div id="details"><div class="detail-heading"><strong id="selected">冨具崎漁港</strong><button id="closeInfo" aria-label="地点詳細を閉じる">×</button></div><div id="pointStatus" class="status-text"></div><div id="coords"></div><div id="desc"></div><a id="source" target="_blank" rel="noopener">地点の出典</a>　<a id="anglersSource" target="_blank" rel="noopener" style="display:none">アングラーズ</a>　<a id="gsi" target="_blank" rel="noopener">地理院地図で開く</a><div class="detail-actions"><button id="recordHere" class="primary">この地点で釣果記録</button><button id="saveHere">マイ地点登録</button></div></div></div></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
+const spots=[{"name":"榎戸漁港","area":"知多半島","lat":34.906453,"lon":136.827156,"url":"https://www.turiba-spot-ichiran.com/enokidogyoko/","note":"釣り禁止との案内あり。現地掲示と管理者の案内を確認。","kind":"port","anglers":"https://anglers.jp/areas/2766","status":"prohibited","id":"fixed-0","prefecture":"愛知県","municipality":"常滑市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23216.json"},{"name":"常滑りんくう釣り護岸","area":"知多半島","lat":34.877271,"lon":136.826091,"url":"https://www.ishiguro-gr.com/enjoy/fishing-post/detail.php?id=195","note":"釣り護岸以外は釣り禁止との案内あり。","kind":"port","status":"restricted","id":"fixed-1","prefecture":"愛知県","municipality":"常滑市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23216.json"},{"name":"冨具崎漁港","area":"知多半島","lat":34.764642,"lon":136.840457,"url":"https://www.ishiguro-gr.com/enjoy/fishing-post/detail.php?id=37","note":"12/23 最初の候補。港内側は釣り禁止、西堤先端は立入禁止との案内あり。","kind":"start","anglers":"https://anglers.jp/areas/775","status":"restricted","id":"fixed-2","prefecture":"愛知県","municipality":null,"municipalityCandidate":"知多郡美浜町","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23446.json"},{"name":"内海新港","area":"知多半島","lat":34.739564,"lon":136.872866,"url":"https://www.turiba-spot-ichiran.com/utsumishinko/","note":"港の代表点。以前のマップの座標を更新。","kind":"port","anglers":"https://anglers.jp/areas/2768","status":"unknown","id":"fixed-3","prefecture":"愛知県","municipality":null,"municipalityCandidate":"知多郡南知多町","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23445.json"},{"name":"山海漁港","area":"知多半島","lat":34.72129,"lon":136.896537,"url":"https://www.turiba-spot-ichiran.com/yamamigyoko/","note":"港の代表点。","kind":"port","status":"unknown","id":"fixed-4","prefecture":"愛知県","municipality":null,"municipalityCandidate":"知多郡南知多町","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23445.json"},{"name":"中洲漁港","area":"知多半島","lat":34.709926,"lon":136.934119,"url":"https://www.turiba-spot-ichiran.com/nakasugyoko/","note":"掲載座標。豊浜港と別の参照地点を採用。","kind":"port","status":"unknown","id":"fixed-5","prefecture":"愛知県","municipality":null,"municipalityCandidate":"知多郡南知多町","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23445.json"},{"name":"豊浜港","area":"知多半島","lat":34.705496,"lon":136.937576,"url":"https://www.navitime.co.jp/poi?spot=00004-23162800015","note":"ゼンリン掲載の代表点。イシグロでは投げ釣り・ルアー釣り禁止との案内あり。","kind":"port","anglers":"https://anglers.jp/areas/771","status":"restricted","id":"fixed-6","prefecture":"愛知県","municipality":null,"municipalityCandidate":"知多郡南知多町","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23445.json"},{"name":"小佐漁港","area":"知多半島","lat":34.701986,"lon":136.947999,"url":"https://www.turiba-spot-ichiran.com/ozagyoko/","note":"港の代表点。","kind":"port","status":"unknown","id":"fixed-7","prefecture":"愛知県","municipality":null,"municipalityCandidate":"知多郡南知多町","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23445.json"},{"name":"片名漁港","area":"知多半島","lat":34.705972,"lon":136.972177,"url":"https://www.turiba-spot-ichiran.com/katanagyoko/","note":"港の代表点。","kind":"port","anglers":"https://anglers.jp/areas/773","status":"unknown","id":"fixed-8","prefecture":"愛知県","municipality":null,"municipalityCandidate":"知多郡南知多町","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23445.json"},{"name":"一色漁港","area":"三河湾","lat":34.799854,"lon":137.019671,"url":"https://www.turiba-spot-ichiran.com/isshikigyoko/","note":"港周辺の掲載地点。","kind":"port","status":"unknown","id":"fixed-9","prefecture":"愛知県","municipality":"西尾市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23213.json"},{"name":"宮崎漁港・吉良サンライズパーク","area":"三河湾","lat":34.778726,"lon":137.090741,"url":"https://www.turiba-spot-ichiran.com/kirasanraizupakumiyazakigyoko/","note":"12/23 夜の予定地点。","kind":"goal","anglers":"https://anglers.jp/areas/4163","status":"unknown","id":"fixed-10","prefecture":"愛知県","municipality":"西尾市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23213.json"},{"name":"西幡豆港 南防波堤灯台","area":"三河湾","lat":34.79,"lon":137.115,"url":"https://digiitizizi.com/aichi-nishio-2578/","note":"灯台の掲載座標（0.1分単位）。立入や釣り可否は未確認。","kind":"port","status":"unknown","id":"fixed-11","prefecture":"愛知県","municipality":"西尾市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23213.json"},{"name":"竹島園地周辺","area":"三河湾","lat":34.8151165,"lon":137.2335325,"url":"https://gamagoritakeshima.com/access/","note":"園地の参照点。釣り座ではない。","kind":"port","status":"unknown","id":"fixed-12","prefecture":"愛知県","municipality":"蒲郡市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23214.json"},{"name":"伊良湖港","area":"渥美半島","lat":34.584018,"lon":137.019956,"url":"https://www.ishiguro-gr.com/enjoy/fishing-post/detail.php?id=43","note":"赤灯堤は立入禁止との案内あり。","kind":"port","status":"restricted","id":"fixed-13","prefecture":"愛知県","municipality":null,"municipalityCandidate":"田原市","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23231.json"},{"name":"赤羽根港周辺","area":"渥美半島","lat":34.60472222222222,"lon":137.18861111111113,"url":"https://www1.kaiho.mlit.go.jp/TIDE/gauge/gauge.php?s=0075","note":"験潮所の公表座標。釣り座ではない。","kind":"port","status":"unknown","id":"fixed-14","prefecture":"愛知県","municipality":null,"municipalityCandidate":"田原市","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23231.json"},{"name":"新居海釣公園","area":"浜名湖・遠州灘","lat":34.693731,"lon":137.560046,"url":"https://www.turiba-spot-ichiran.com/araiumizurikoen2/","note":"公園の掲載地点。","kind":"port","anglers":"https://anglers.jp/areas/767","status":"unknown","id":"fixed-15","prefecture":"静岡県","municipality":"湖西市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22221.json"},{"name":"舞阪港","area":"浜名湖・遠州灘","lat":34.684426,"lon":137.60924,"url":"https://www.turiba-spot-ichiran.com/maisakako/","note":"港周辺の掲載地点。導流堤等の規制に注意。","kind":"port","status":"restricted","id":"fixed-16","prefecture":"静岡県","municipality":"浜松市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22133.json"},{"name":"福田漁港","area":"浜名湖・遠州灘","lat":34.685058,"lon":137.899268,"url":"https://www.turiba-spot-ichiran.com/fukudegyoko/","note":"港の代表点。","kind":"port","anglers":"https://anglers.jp/areas/2285","status":"unknown","id":"fixed-17","prefecture":"静岡県","municipality":"磐田市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22211.json"},{"name":"御前崎港","area":"駿河湾","lat":34.614102,"lon":138.214767,"url":"https://www.ishiguro-gr.com/enjoy/fishing-post/detail.php?id=70","note":"市場前・西ふ頭官庁船溜まりの紹介あり。","kind":"port","anglers":"https://anglers.jp/areas/2293","status":"unknown","id":"fixed-18","prefecture":"静岡県","municipality":"御前崎市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22223.json"},{"name":"大井川港","area":"駿河湾","lat":34.77861111111111,"lon":138.29472222222222,"url":"https://www.pref.shizuoka.jp/_res/projects/default_project/_page_/001/017/857/h28kouhyousyuusei.pdf#page=67","note":"県資料の港中央観測点。釣り座ではない。","kind":"port","anglers":"https://anglers.jp/areas/3147","status":"unknown","id":"fixed-19","prefecture":"静岡県","municipality":null,"municipalityCandidate":"焼津市","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22212.json"},{"name":"焼津・小川地区","area":"駿河湾","lat":34.85027777777778,"lon":138.32972222222222,"url":"https://www.pref.shizuoka.jp/_res/projects/default_project/_page_/001/017/857/h28kouhyousyuusei.pdf#page=67","note":"県資料の港中央観測点。釣り座ではない。","kind":"port","status":"unknown","id":"fixed-20","prefecture":"静岡県","municipality":null,"municipalityCandidate":"焼津市","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22212.json"},{"name":"焼津 ふぃしゅーな","area":"駿河湾","lat":34.857277,"lon":138.327717,"url":"https://www.navitime.co.jp/poi?spot=02301-r081640","note":"親水公園の掲載地点。","kind":"port","status":"unknown","id":"fixed-21","prefecture":"静岡県","municipality":"焼津市","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22212.json"},{"name":"用宗漁港","area":"駿河湾","lat":34.92305555555555,"lon":138.3688888888889,"url":"https://www.pref.shizuoka.jp/_res/projects/default_project/_page_/001/017/857/h28kouhyousyuusei.pdf#page=67","note":"県資料の港中央観測点。釣り座ではない。","kind":"port","status":"unknown","id":"fixed-22","prefecture":"静岡県","municipality":null,"municipalityCandidate":"静岡市駿河区","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22102.json"},{"name":"清水港 江尻埠頭","area":"清水・三保","lat":35.019297,"lon":138.491566,"url":"https://www.ishiguro-gr.com/enjoy/fishing-post/detail.php?id=103","note":"フェンスより先は立入禁止との案内あり。","kind":"port","status":"restricted","id":"fixed-23","prefecture":"静岡県","municipality":"静岡市清水区","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22103.json"},{"name":"三保真崎海岸","area":"清水・三保","lat":35.019912,"lon":138.520901,"url":"https://zekkei.info/detail/masaki_coast/","note":"海岸の代表点。離岸堤前の個別釣り座ではない。","kind":"port","status":"unknown","id":"fixed-24","prefecture":"静岡県","municipality":"静岡市清水区","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22103.json"},{"name":"三保海岸","area":"清水・三保","lat":35.012248,"lon":138.525238,"url":"https://www.ishiguro-gr.com/enjoy/fishing-post/detail.php?id=106","note":"釣具店の掲載地点。離岸堤前・飛行場周辺の案内あり。","kind":"port","anglers":"https://anglers.jp/areas/3140","status":"unknown","id":"fixed-25","prefecture":"静岡県","municipality":"静岡市清水区","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22103.json"},{"name":"カインズ清水店","area":"清水・三保","lat":35.01231,"lon":138.44726,"url":"https://mapcarta.com/ja/N4326782947","note":"12/24 の用事の目安。釣り場ではない。","kind":"shop","status":"other","id":"fixed-26","prefecture":"静岡県","municipality":"静岡市清水区","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/22/22103.json"},{"name":"姫路市立遊漁センター","area":"兵庫県","lat":34.76751,"lon":134.73353,"url":"https://choka-archive.com/spot/c38e0f4ff5/","note":"OSM由来の釣り施設掲載座標。施設の代表点であり、釣り座・現在の営業状況は未確認。","kind":"facility","status":"unknown","id":"fixed-27","prefecture":"兵庫県","municipality":null,"municipalityCandidate":"姫路市","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/28/28201.json"},{"name":"有馬ます池","area":"兵庫県","lat":34.79114,"lon":135.24452,"url":"https://choka-archive.com/spot/bc18bf859b/","note":"OSM由来の釣り施設掲載座標。施設の代表点であり、釣り座・現在の営業状況は未確認。","kind":"facility","status":"unknown","id":"fixed-28","prefecture":"兵庫県","municipality":"神戸市北区","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/28/28109.json"},{"name":"磯子海づり施設","area":"神奈川県","lat":35.40246,"lon":139.64336,"url":"https://choka-archive.com/spot/e3c133ae42/","note":"OSM由来の釣り施設掲載座標。施設の代表点であり、釣り座・現在の営業状況は未確認。","kind":"facility","status":"unknown","id":"fixed-29","prefecture":"神奈川県","municipality":"横浜市磯子区","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/14/14107.json"},{"name":"大黒海づり施設","area":"神奈川県","lat":35.44876,"lon":139.69456,"url":"https://choka-archive.com/spot/79174addde/","note":"OSM由来の釣り施設掲載座標。施設の代表点であり、釣り座・現在の営業状況は未確認。","kind":"facility","status":"unknown","id":"fixed-30","prefecture":"神奈川県","municipality":null,"municipalityCandidate":"横浜市鶴見区","coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/14/14101.json"},{"name":"本牧海づり施設","area":"神奈川県","lat":35.42856,"lon":139.68734,"url":"https://choka-archive.com/spot/0d750bb993/","note":"OSM由来の釣り施設掲載座標。施設の代表点であり、釣り座・現在の営業状況は未確認。","kind":"facility","status":"unknown","id":"fixed-31","prefecture":"神奈川県","municipality":"横浜市中区","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/14/14104.json"},{"name":"加福フィッシュランド","area":"愛知県","lat":35.09188,"lon":136.906,"url":"https://choka-archive.com/spot/2633f8a613/","note":"OSM由来の釣り施設掲載座標。施設の代表点であり、釣り座・現在の営業状況は未確認。","kind":"facility","status":"unknown","id":"fixed-32","prefecture":"愛知県","municipality":"名古屋市南区","municipalityCandidate":null,"coordinateStatus":"pending","boundarySource":"https://github.com/niiyz/JapanCityGeoJson/blob/master/geojson/23/23112.json"}]; const $=id=>document.getElementById(id);const msg=(s)=>{$('mapmsg').textContent=s;$('mapmsg').style.display=s?'block':'none';};
+if(!window.L){msg('地図ライブラリを読み込めません。ネット接続のあるブラウザで開いてください。');throw new Error('Leaflet unavailable');}
+const map=L.map('map',{maxZoom:21,zoomControl:true});const attr='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>';const tile=(name,ext='png',maxNativeZoom=18,extra={})=>L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/'+name+'/{z}/{x}/{y}.'+ext,{maxNativeZoom,maxZoom:21,attribution:attr,...extra});
+const bases={osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:21,updateWhenIdle:true,keepBuffer:1,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}),aerial:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'Tiles © Esri & contributors'}),blank:tile('blank','png',14,{minNativeZoom:5,updateWhenIdle:true,keepBuffer:1}),pale:tile('pale','png',18,{minNativeZoom:5,updateWhenIdle:true,keepBuffer:1})};let current=null,baseName='',tileOK=0,tileFail=0;
+function useBase(name){if(!bases[name]||baseName===name)return;if(current)map.removeLayer(current);baseName=name;tileOK=0;tileFail=0;current=bases[name];$('baseSelect').value=name;$('baseStatus').textContent=name==='osm'?'軽量地図（等高線なし・APIキー不要）':name==='aerial'?'航空写真':name==='blank'?'白地図（詳細表示はズーム14まで）':'予備地図（等高線あり）';current.addTo(map);current.bringToBack();}
+for(const [name,l] of Object.entries(bases)){l.on('loading',()=>{if(l===current){tileOK=0;tileFail=0;}});l.on('tileload',()=>{if(l===current)tileOK++;});l.on('tileerror',()=>{if(l===current)tileFail++;});l.on('load',()=>{if(l!==current)return;if(tileOK>0){msg('');return;}if(tileFail){if(name==='osm'){msg('通常地図の取得失敗。予備地図に切替えます。');setTimeout(()=>{if(current===l&&!tileOK)useBase('blank');},0);}else msg('地図タイルが取得できません。通信環境または地図切替を確認してください。');}});}
+$('baseSelect').onchange=()=>useBase($('baseSelect').value);useBase('osm');
+const group=L.layerGroup().addTo(map), markers=[];function markerType(p,added=false){return p.status==='prohibited'?'prohibited':'';}function pointIcon(p,added=false){const t=markerType(p,added),size=t==='prohibited'?23:t==='restricted'?21:17;return L.divIcon({className:'fishing-marker',html:'<span class="point-symbol '+t+'">'+(t==='restricted'?'!':'')+'</span>',iconSize:[size,size],iconAnchor:[size/2,size/2]});}function statusLabel(p){return p.status==='prohibited'?'釣り禁止の案内あり':p.status==='restricted'?'一部・釣法等の規制あり':p.kind==='coastal'?'参考地形・釣り可否未確認':p.kind==='portcandidate'?'港湾候補・釣り可否未確認':p.kind==='shop'?'釣り場ではない':'釣り可否は現地確認';}function showStatus(p){const e=$('pointStatus');e.textContent=statusLabel(p)+(p.kind==='shop'||p.kind==='portcandidate'||p.coordinateStatus==='verified'?'':' ／ 座標確認保留');e.className='status-text '+(p.status||'unknown');}const colors={start:'#e0543e',goal:'#137d55',shop:'#7965ad',port:'#226f9e'};let active=2;let placing=false;let addingPoint=false;let selectedName='';let castOn=false;try{castOn=localStorage.getItem('castory-cast-on')==='1'}catch{}const start=spots[active];const cast=L.marker([start.lat,start.lon],{draggable:true,zIndexOffset:900,icon:L.divIcon({className:'casticon',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);const radii=[100,50,25];const ringColors={25:'#008a77',50:'#d68a00',100:'#d13258'};const ringLayers={};const labels={};for(const r of radii){ringLayers[r]=L.circle(cast.getLatLng(),{radius:r,color:ringColors[r],weight:2.5,fillOpacity:.025,interactive:false}).addTo(map);labels[r]=L.tooltip({permanent:true,direction:'center',className:'ringlabel',interactive:false,opacity:1}).setContent('<span style="color:'+ringColors[r]+'">'+r+'m</span>');}
+function dest(p,m,b){const R=6371000,d=m/R,t=b*Math.PI/180,a=p.lat*Math.PI/180,o=p.lng*Math.PI/180;const lat=Math.asin(Math.sin(a)*Math.cos(d)+Math.cos(a)*Math.sin(d)*Math.cos(t));const lon=o+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(a),Math.cos(d)-Math.sin(a)*Math.sin(lat));return L.latLng(lat*180/Math.PI,lon*180/Math.PI);}
+function update(){const p=cast.getLatLng();if(castOn){if(!map.hasLayer(cast))cast.addTo(map)}else if(map.hasLayer(cast))map.removeLayer(cast);for(const r of radii){ringLayers[r].setLatLng(p);labels[r].setLatLng(dest(p,r,90));const on=castOn&&document.querySelector('[data-ring="'+r+'"]').checked;if(on){if(!map.hasLayer(ringLayers[r]))ringLayers[r].addTo(map);if(map.getZoom()>=17&&!map.hasLayer(labels[r]))labels[r].addTo(map);else if(map.getZoom()<17)map.removeLayer(labels[r]);}else{map.removeLayer(ringLayers[r]);map.removeLayer(labels[r]);}}$('coords').textContent='円の中心 '+p.lat.toFixed(6)+', '+p.lng.toFixed(6);$('gsi').href='https://maps.gsi.go.jp/#'+Math.min(18,map.getZoom())+'/'+p.lat.toFixed(6)+'/'+p.lng.toFixed(6)+'/&base=std&ls=std';}
+function locality(s){
+  return (s.prefecture||'')+(s.municipality||(s.municipalityCandidate?s.municipalityCandidate+'（推定）':''));
+}
+function renderDetail(s){selectedName=s.name;$('details').classList.remove('collapsed');showStatus(s);$('selected').textContent=s.name;$('desc').textContent=locality(s)+' ｜ '+s.note;
+if(s.boundarySource){
+  const link=document.createElement('a');
+  link.href=s.boundarySource;
+  link.textContent=' 行政区域の出典（国土数値情報 2020年・加工）';
+  link.target='_blank';
+  link.rel='noopener';
+  $('desc').append(link);
+}$('source').href=s.url;$('source').style.display='inline';const link=$('anglersSource');link.style.display=s.anglers?'inline':'none';if(s.anglers)link.href=s.anglers;}
+function selectSpot(i){active=i;const s=spots[i];renderDetail(s);cast.setLatLng([s.lat,s.lon]);map.setView([s.lat,s.lon],17);update();renderList();$('side').classList.remove('open');}
+function placeAt(p){selectedName='';$('details').classList.remove('collapsed');$('pointStatus').textContent='';$('anglersSource').style.display='none';active=-1;cast.setLatLng(p);$('selected').textContent='任意のキャスト位置';$('desc').textContent='円は水平距離。陸上部分・立入禁止区域も含むため、釣り可能範囲を示すものではありません。';$('source').style.display='none';update();renderList();}
+spots.forEach((s,i)=>{const m=L.marker([s.lat,s.lon],{icon:pointIcon(s),zIndexOffset:s.status==='prohibited'?700:s.status==='restricted'?500:0}).addTo(group);m.bindTooltip(s.name,{permanent:false,direction:'top',className:'portlabel'});m.on('click',e=>{L.DomEvent.stopPropagation(e);selectSpot(i);});markers.push(m);});
+function updateLabels(){markers.forEach(m=>{if((map.getZoom()>=15||(map.getZoom()>=11&&m.options.zIndexOffset>=500))&&map.hasLayer(m))m.openTooltip();else m.closeTooltip();});update();}map.on('zoomend',updateLabels);map.on('moveend',update);
+cast.on('dragstart',()=>{active=-1;});cast.on('drag',update);cast.on('dragend',()=>placeAt(cast.getLatLng()));document.querySelectorAll('[data-ring]').forEach(x=>{try{const v=localStorage.getItem('castory-ring-'+x.dataset.ring);if(v!==null)x.checked=v==='1'}catch{}x.onchange=()=>{try{localStorage.setItem('castory-ring-'+x.dataset.ring,x.checked?'1':'0')}catch{}update()}});function setCast(value){castOn=value;$('castToggle').textContent='キャスト円 '+(value?'ON':'OFF');$('castToggle').setAttribute('aria-pressed',String(value));$('castToggle').classList.toggle('primary',value);try{localStorage.setItem('castory-cast-on',value?'1':'0')}catch{}update()}$('castToggle').onclick=()=>setCast(!castOn);
+$('place').onclick=()=>{addingPoint=false;$('addPoint').classList.remove('primary');$('addPoint').textContent='＋地点';placing=!placing;$('place').classList.toggle('primary',placing);$('place').textContent=placing?'位置をタップ（配置モード）':'地図をタップして円を置く';map.getContainer().classList.toggle('crosshair',placing);};map.on('click',e=>{if(addingPoint){addingPoint=false;$('addPoint').classList.remove('primary');$('addPoint').textContent='＋地点';map.getContainer().classList.remove('crosshair');placeAt(e.latlng);openPoint(null,e.latlng);return;}if(placing){setCast(true);placeAt(e.latlng);placing=false;$('place').classList.remove('primary');$('place').textContent='地図をタップして円を置く';map.getContainer().classList.remove('crosshair');}});
+$('jump').onclick=()=>map.setView(cast.getLatLng(),18);$('pins').onchange=()=>{$('pins').checked?group.addTo(map):map.removeLayer(group);updateLabels();};const bounds=L.latLngBounds([[24.0,122.5],[45.7,146.0]]);$('all').onclick=()=>{map.fitBounds(bounds,{padding:[15,15]});$('side').classList.remove('open');};L.control.scale({metric:true,imperial:false,position:'bottomright'}).addTo(map);
+let verifiedSearch=[], hasVerified=false, searchRequested=false;
+function showAdditional(p) {
+  placeAt(L.latLng(p.lat,p.lon));
+  renderDetail(p);
+  if(p.checkedAt)$('desc').append(' 確認日 '+p.checkedAt);
+  if(p.kind==='portcandidate' && p.fishingFacility?.coordinateStatus==='verified'){
+    const facility=p.fishingFacility;
+    const button=document.createElement('button');
+    button.textContent='港内の登録施設へ移動 ｜ '+facility.name;
+    button.onclick=()=>{
+      $('nearPins').checked=true;
+      showAdditional(facility);
+      map.setView([facility.lat,facility.lon],17);
+      renderNearby();
+    };
+    $('desc').append(button);
+  }
+  for(const url of p.sources||[]){
+    if(url===p.url||!url.startsWith('https://'))continue;
+    const a=document.createElement('a');
+    a.textContent=p.catchEvidence?.url===url?' 管理者の釣果記録（'+p.catchEvidence.date+'）':' 出典 '+new URL(url).hostname;
+    a.href=url;
+    a.target='_blank';
+    a.rel='noopener';
+    $('desc').append(a);
+  }
+}
+function searchAdditional(q,area){
+  if(!q||area)return;
+  if(hasVerified&&!searchRequested){
+    searchRequested=true;
+    scriptRequest('verified-search.js',null,()=>{searchRequested=false;msg('追加地点の検索データ取得失敗');});
+  }
+  let count=0;
+  for(const p of verifiedSearch){
+    if(![p.name,locality(p),...(p.aliases||[])].some(x=>x.normalize('NFKC').includes(q.normalize('NFKC'))))continue;
+    if(++count>100){$('spots').append('検索結果が多いため条件を絞ってください');break;}
+    const b=document.createElement('button');
+    b.className='spot';
+    const icon=document.createElement('span');
+    icon.className='point-symbol '+markerType(p,true);
+    b.append(icon,p.name+' ｜ '+locality(p));
+    b.onclick=()=>{
+      $('nearPins').checked=true;
+      showAdditional(p);
+      map.setView([p.lat,p.lon],17);
+      $('side').classList.remove('open');
+      renderNearby();
+    };
+    $('spots').append(b);
+  }
+}
+window.receiveVerifiedSearch=rows=>{
+  verifiedSearch=rows.filter(p=>p.coordinateStatus==='verified'&&p.kind!=='portcandidate'&&p.kind!=='shop');
+  renderList();
+};
+const areas=[...new Set(spots.map(s=>s.area))];areas.forEach(a=>{let o=document.createElement('option');o.value=a;o.textContent=a;$('filter').appendChild(o);});function renderList(){const a=$('filter').value,q=$('search').value.trim();$('spots').replaceChildren();for(const area of areas){const matching=spots.map((s,i)=>[s,i]).filter(([s])=>s.area===area&&(!a||s.area===a)&&(!q||[s.name,s.area,s.prefecture,(s.prefecture||"")+(s.municipality||s.municipalityCandidate||""),...(s.aliases||[])].filter(Boolean).some(v=>v.normalize('NFKC').includes(q.normalize('NFKC')))));if(!matching.length)continue;const h=document.createElement('div');h.className='area';h.textContent=area;$('spots').appendChild(h);for(const [s,i] of matching){const b=document.createElement('button');b.className='spot'+(i===active?' active':'');const icon=document.createElement('span');icon.className='point-symbol '+markerType(s);const name=document.createElement('span');name.textContent=s.name;if(q&&locality(s))name.append(document.createElement('br'),locality(s));b.append(icon,name);b.onclick=()=>selectSpot(i);$('spots').appendChild(b);}}searchAdditional(q,a);} $('filter').onchange=renderList;$('search').oninput=()=>{if($('search').value.trim())$('side').classList.add('open');renderList();if(!pointIndex&&$('search').value&&!requests.has('legacy'))loadPointFile('index','point-index.js');};$('toggleList').onclick=()=>$('side').classList.toggle('open');map.fitBounds(bounds,{padding:[15,15]});renderDetail(start);renderList();update();$('details').classList.add('collapsed');setCast(castOn);
+
+let firstLocation=true;function centerOnGps(manual){if(!navigator.geolocation){if(manual)msg('現在地取得非対応');return;}navigator.geolocation.getCurrentPosition(p=>{if(!manual&&!firstLocation)return;const pt=L.latLng(p.coords.latitude,p.coords.longitude);placeAt(pt);map.setView(pt,16);if(!manual)$('details').classList.add('collapsed');else{msg('GPS精度 約'+Math.round(p.coords.accuracy)+'m');setTimeout(()=>msg(''),3500)}},()=>{if(manual)msg('現在地取得不可。ブラウザの位置情報許可を確認してください。')},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});}$('gps').onclick=()=>centerOnGps(true);map.on('dragstart zoomstart',()=>{firstLocation=false;});
+$('goto').onclick=()=>{let a=$('latlon').value.trim().split(/[\s,、]+/).map(Number);if(a.length!==2||a.some(v=>!Number.isFinite(v))||Math.abs(a[0])>85||Math.abs(a[1])>180){msg('緯度, 経度の形式で入力してください');return;}let pt=L.latLng(a[0],a[1]);placeAt(pt);map.setView(pt,17);$('side').classList.remove('open');};
+const pointKey='castory-map-points', defaultColor='#e4ab35';let favorites=[], editPointId=null, pointDraft=null;
+const customLayer=L.layerGroup().addTo(map);
+function pointColor(c){return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:defaultColor}
+function validFavorite(f){return f&&typeof f.name==='string'&&f.name.trim()&&Number.isFinite(f.lat)&&Number.isFinite(f.lon)&&Math.abs(f.lat)<=85&&Math.abs(f.lon)<=180}
+function loadFav(){try{const a=JSON.parse(localStorage.getItem(pointKey)||'[]');favorites=Array.isArray(a)?a.filter(validFavorite):[]}catch{favorites=[]}}
+function showFavorite(f){placeAt(L.latLng(f.lat,f.lon));selectedName=f.name;$('selected').textContent=f.name;$('pointStatus').textContent='マイ地点';$('desc').textContent=f.note||'自分で登録した地点';$('details').classList.remove('collapsed');map.setView([f.lat,f.lon],Math.max(map.getZoom(),16));}
+function renderFav(){customLayer.clearLayers();const box=$('favList');box.replaceChildren();for(const f of favorites){const row=document.createElement('div');row.className='favorite-row';const b=document.createElement('button');b.textContent=f.name;b.onclick=()=>{showFavorite(f);$('side').classList.remove('open')};const sw=document.createElement('span');sw.className='favorite-swatch';sw.style.background=pointColor(f.color);const e=document.createElement('button');e.textContent='編集';e.onclick=()=>openPoint(f);row.append(sw,b,e);box.append(row);
+const icon=L.divIcon({className:'fishing-marker',html:'<span class="custom-point" style="background:'+pointColor(f.color)+'"></span>',iconSize:[22,22],iconAnchor:[11,11]});
+const marker=L.marker([f.lat,f.lon],{icon,zIndexOffset:810}).addTo(customLayer);const label=document.createElement('span');label.textContent=f.name;marker.bindTooltip(label,{direction:'top'});const popup=document.createElement('div'), heading=document.createElement('strong'), note=document.createElement('div'), edit=document.createElement('button');heading.textContent=f.name;note.textContent=f.note||'マイ地点';edit.textContent='地点を編集';edit.onclick=()=>openPoint(f);popup.append(heading,note,edit);marker.bindPopup(popup);marker.on('click',()=>showFavorite(f));}
+if(!$('personalPins').checked)map.removeLayer(customLayer);else if(!map.hasLayer(customLayer))customLayer.addTo(map);}
+function persistFav(next){try{localStorage.setItem(pointKey,JSON.stringify(next));favorites=next;renderFav();return true}catch{msg('地点の保存に失敗しました。');return false}}
+function openPoint(f=null,pt=cast.getLatLng()){editPointId=f?.id||null;pointDraft=f?L.latLng(f.lat,f.lon):pt;$('pointTitle').textContent=f?'マイ地点を編集':'マイ地点を登録';$('pointName').value=f?.name||selectedName||'';$('pointColor').value=pointColor(f?.color);$('pointNote').value=f?.note||'';$('pointCoord').textContent=pointDraft.lat.toFixed(6)+', '+pointDraft.lng.toFixed(6);$('removePoint').hidden=!f;$('pointDialog').showModal();}
+$('pointForm').onsubmit=e=>{e.preventDefault();const n=$('pointName').value.trim();if(!n||!pointDraft)return;const f={id:editPointId||(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)),name:n.slice(0,100),lat:pointDraft.lat,lon:pointDraft.lng,color:pointColor($('pointColor').value),note:$('pointNote').value.trim().slice(0,500)};if(persistFav([...favorites.filter(p=>p.id!==f.id),f])){$('pointDialog').close();showFavorite(f);$('side').classList.remove('open');}};
+$('cancelPoint').onclick=()=>$('pointDialog').close();$('removePoint').onclick=()=>{if(editPointId&&confirm('このマイ地点を削除しますか？')&&persistFav(favorites.filter(p=>p.id!==editPointId))){$('pointDialog').close();$('details').classList.add('collapsed')}};
+$('save').onclick=()=>openPoint();$('saveHere').onclick=()=>openPoint();$('personalPins').onchange=()=>{$('personalPins').checked?customLayer.addTo(map):map.removeLayer(customLayer)};
+$('addPoint').onclick=()=>{addingPoint=!addingPoint;placing=false;$('place').classList.remove('primary');$('place').textContent='地図をタップして円を置く';$('addPoint').classList.toggle('primary',addingPoint);$('addPoint').textContent=addingPoint?'地図をタップ':'＋地点';map.getContainer().classList.toggle('crosshair',addingPoint);if(addingPoint){$('side').classList.remove('open');$('details').classList.add('collapsed')}};loadFav();renderFav();
+
+
+const marineColors={10:'#00a0a4',20:'#067cb9',50:'#2854ab',100:'#694da4'}, marineLayers={},marinePending={},marineErrors={};
+const marinePane=map.createPane('marineDepth');marinePane.style.zIndex=450;const marineRenderer=L.canvas({pane:'marineDepth',padding:0.2});
+
+const dataBase='https://japan-fishing-depth-data.onrender.com/';
+let depthIndex=null,indexFailed=false,depthTimer=null;
+const cellLayers=new Map(),cellRequests=new Set(),cellErrors=new Set();let wantedCells=new Set();
+function scriptRequest(file,success,fail){const el=document.createElement('script');el.src=dataBase+file;el.onload=()=>{el.remove();if(success)success();};el.onerror=()=>{el.remove();if(fail)fail();};document.head.appendChild(el);}
+function depthUI(){const count=[...wantedCells].filter(k=>cellLayers.has(k)).length;const err=[...wantedCells].filter(k=>cellErrors.has(k)).length;const pending=[...wantedCells].filter(k=>cellRequests.has(k)).length;$('depthInfo').textContent=map.getZoom()<9?'ズーム9以上で水深線を表示':indexFailed?'水深データ一覧の取得失敗':!depthIndex?'水深一覧を読込中':pending?'周辺水深線を読込中…':err?'一部取得失敗。移動して再試行':count?'周辺の水深線を表示中（広域参考）':'選択した水深線はこの範囲にありません。';}
+function lineLabel(layer,depth,source){layer.bindTooltip(depth+'m｜'+source,{sticky:true,className:'marine-label'});layer.on('click',e=>{L.popup().setLatLng(e.latlng).setContent('<b>'+depth+'m 等深線</b><br>'+source+'<br>線上の公表水深。現在の実測値ではありません。').openOn(map);});}
+window.receiveDepthIndex=d=>{if(d[10] && (!d[10].surveyYear || !d[10].sourceLabel)) delete d[10];
+$('tenInfo').textContent=d[10]?d[10].sourceLabel+'（'+d[10].surveyYear+'）':'10m 未配信・旧調査ZIPは利用可';
+depthIndex=d;for(const v of Object.values(d))v.keySet=new Set(v.cells);refreshDepth();};
+window.receiveDepthCell=(d,key,geometry)=>{const k=d+'-'+key;cellRequests.delete(k);cellErrors.delete(k);const l=L.geoJSON(geometry,{pane:'marineDepth',renderer:marineRenderer,style:{color:marineColors[d],weight:2.4,opacity:.9},onEachFeature:(f,l)=>lineLabel(l,d,d===10?'環境省・第5回海辺調査（1997～2001年度）':'海しる由来・2025年取得')});cellLayers.set(k,l);if(wantedCells.has(k))l.addTo(map);depthUI();};
+function refreshDepth(){const next=new Set();if(depthIndex&&map.getZoom()>=9){const b=map.getBounds();for(const el of document.querySelectorAll('[data-depth]:checked')){const d=+el.dataset.depth,idx=depthIndex[d];if(!idx)continue;for(let x=Math.floor(b.getWest());x<=Math.floor(b.getEast());x++)for(let y=Math.floor(b.getSouth());y<=Math.floor(b.getNorth());y++){const key=x+'_'+y;if(idx.keySet.has(key))next.add(d+'-'+key);}}}
+wantedCells=next;
+for(const [k,l] of cellLayers){if(next.has(k)){if(!map.hasLayer(l))l.addTo(map);}else if(map.hasLayer(l))map.removeLayer(l);}
+for(const k of next){if(cellLayers.has(k)||cellRequests.has(k))continue;cellRequests.add(k);cellErrors.delete(k);scriptRequest('d2-'+k+'.js',()=>{if(cellRequests.delete(k))cellErrors.add(k);depthUI();},()=>{cellRequests.delete(k);cellErrors.add(k);depthUI();});}
+for(const [k,l] of cellLayers){if(cellLayers.size<=32)break;if(!next.has(k)){map.removeLayer(l);cellLayers.delete(k);}}depthUI();}
+function scheduleDepth(){clearTimeout(depthTimer);depthTimer=setTimeout(refreshDepth,150);}
+document.querySelectorAll('[data-depth]').forEach(el=>el.onchange=refreshDepth);map.on('moveend',scheduleDepth);
+map.attributionControl.addAttribution('<a href="https://www.msil.go.jp/">海しる</a>（加工）');
+scriptRequest('index-v2.js',()=>{if(!depthIndex){indexFailed=true;$('tenInfo').textContent='10m 配信確認失敗';depthUI();}},()=>{indexFailed=true;$('tenInfo').textContent='10m 配信確認失敗';depthUI();});
+const nearby=L.layerGroup().addTo(map);let pointData=null,pointError=null;
+const pointCache=new Map(), requests=new Set();
+let pointIndex=null;
+function loadPointFile(key,file){
+  if(requests.has(key))return;
+  requests.add(key);
+  scriptRequest(file,()=>{
+    requests.delete(key);
+    if(key==='index'&&!pointIndex || key!=='index'&&!pointCache.has(key)){
+      pointError=true;
+      $('pointsInfo').textContent='地点データ不正';
+    }
+  },()=>{
+    requests.delete(key);
+    if(key==='index')loadPointFile('legacy','points-v2.js');
+    else $('pointsInfo').textContent='地点データ取得失敗';
+  });
+}
+window.receivePointIndex=index=>{
+  pointIndex=new Set(index.cells);
+  hasVerified=index.verified>0;
+  if(hasVerified)renderList();
+  pointError=index.error;
+  renderNearby();
+};
+window.receivePointCell=(key,rows)=>{
+  pointCache.set(key,rows);
+  renderNearby();
+};
+function renderNearby(){
+  nearby.clearLayers();
+  const fish=$('nearPins').checked,ports=$('portPins').checked,coast=$('coastPins').checked;
+  if(!fish&&!coast&&!ports&&!$('pendingPins').checked){$('pointsInfo').textContent='非表示';return;}
+  if(map.getZoom()<11&&!$('search').value){$('pointsInfo').textContent='ズーム11以上で周辺ポイントを表示';return;}
+  if(!pointIndex){
+    $('pointsInfo').textContent='周辺ポイントを読込中';
+    if(!requests.has('legacy'))loadPointFile('index','point-index.js');
+    return;
+  }
+  if(map.getZoom()<11)return;
+  const bounds=map.getBounds(), wanted=new Set();
+  pointData=[];
+  let loading=false;
+  for(let x=Math.floor(bounds.getWest());x<=Math.floor(bounds.getEast());x++){
+    for(let y=Math.floor(bounds.getSouth());y<=Math.floor(bounds.getNorth());y++){
+      const key=x+'_'+y;
+      if(!pointIndex.has(key))continue;
+      wanted.add(key);
+      if(pointCache.has(key))pointData.push(...pointCache.get(key));
+      else {loading=true;loadPointFile(key,'points-'+key+'.js');}
+    }
+  }
+  if(!pointCache.has('legacy'))for(const key of pointCache.keys()){
+    if(pointCache.size<=32)break;
+    if(!wanted.has(key))pointCache.delete(key);
+  }
+const b=map.getBounds();let count=0,coastCount=0,portCount=0,pendingCount=0;for(const p of pointData){const candidate=p.kind==='portcandidate';const ref=p.kind==='coastal';const pending=!ref&&!candidate&&p.coordinateStatus!=='verified';
+if(ref?!coast:candidate?!ports:pending?!$('pendingPins').checked:!fish)continue;
+if(!b.contains([p.lat,p.lon]))continue;const m=L.marker([p.lat,p.lon],{icon:pointIcon(p,true),zIndexOffset:p.status==='prohibited'?700:p.status==='restricted'?500:0}).addTo(nearby);const label=document.createElement('span');label.textContent=p.name+(ref?(p.unconfirmedWater?'（水際未確認）':'（参考地形）'):'')+(pending?'（確認保留）':'')+(candidate?'（港湾候補）':'');m.bindTooltip(label,{direction:'top'});m.on('click',e=>{L.DomEvent.stopPropagation(e);showAdditional(p);});if(ref)coastCount++;else if(candidate)portCount++;else if(pending)pendingCount++;else count++;} $('pointsInfo').textContent=(fish?(loading?'読み込み中':pointError?'追加釣り場データ一部未取得':'周辺釣り場 '+count+'地点'):'')+($('pendingPins').checked?' / 確認保留 '+pendingCount+'地点':'')+(coast?' / 参考地形 '+coastCount+'地点':'')+(ports?' / 港湾候補 '+portCount+'地点':'');}
+window.receiveFishingPoints=d=>{
+  pointCache.set('legacy',[]);
+  for(const p of d.points){
+    const key=Math.floor(p.lon)+'_'+Math.floor(p.lat);
+    if(!pointCache.has(key))pointCache.set(key,[]);
+    pointCache.get(key).push(p);
+  }
+  window.receivePointIndex({cells:[...pointCache.keys()],error:d.error});
+};
+$('pendingPins').onchange=renderNearby;$('nearPins').onchange=renderNearby;$('coastPins').onchange=renderNearby;$('portPins').onchange=renderNearby;map.on('moveend',renderNearby);renderNearby();
+const localDepthGroup=L.layerGroup();
+const ten=document.querySelector('[data-depth="10"]');
+ten.addEventListener('change',()=>ten.checked?localDepthGroup.addTo(map):localDepthGroup.remove());let localCount=0;
+function getLib(url,globalName){return new Promise((resolve,reject)=>{if(window[globalName])return resolve(window[globalName]);const el=document.createElement('script');el.src=url;el.onload=()=>window[globalName]?resolve(window[globalName]):reject(Error('ライブラリ未取得'));el.onerror=()=>reject(Error('ライブラリの読込失敗'));document.head.appendChild(el);});}
+async function parseCoastalZip(buffer,JSZip,shp,level=0){if(level>3)throw Error('ZIP階層が深すぎます');const z=await JSZip.loadAsync(buffer);const names=Object.keys(z.files);const result=[];for(const n of names){if(/\.zip$/i.test(n)){const nested=await z.file(n).async('arraybuffer');result.push(...await parseCoastalZip(nested,JSZip,shp,level+1));}else if(/(?:^|\/)ums_[^/]*\.shp$/i.test(n)){const root=n.slice(0,-4);const find=ext=>names.find(p=>p.toLowerCase()===(root+ext).toLowerCase());const dbf=find('.dbf'),prj=find('.prj');if(!dbf||!prj)continue;const wkt=await z.file(prj).async('string');if(!/JGD[_ ]?2000|Japanese Geodetic Datum 2000/i.test(wkt))continue;const shpData=await z.file(n).async('arraybuffer'),dbfData=await z.file(dbf).async('arraybuffer');const geo=shp.combine([shp.parseShp(shpData,wkt),shp.parseDbf(dbfData,'shift_jis')]);for(const f of geo.features){const g=f.geometry,p=f.properties||{},d=String(p.DEPTH||'').trim().match(/^-(\d+(?:\.\d+)?)\s*m$/i);if(!d||Number(d[1])<=0||!g||!['LineString','MultiLineString'].includes(g.type))continue;const depth=Number(d[1]);if(depth!==10||Number(p.MAJOR1)!==depth)continue;result.push({type:'Feature',geometry:g,properties:{depth}});}}}return result;}
+$('depthImport').onchange=async e=>{const el=$('localDepthInfo');el.textContent='旧調査のデータを端末内で解析中…';try{const [JSZip,shp]=await Promise.all([getLib('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','JSZip'),getLib('https://cdn.jsdelivr.net/npm/shpjs@6.2.0/dist/shp.min.js','shp')]);let total=0;for(const f of e.target.files){if(f.size>60*1024*1024)throw Error('ZIPが大きすぎます');const features=await parseCoastalZip(await f.arrayBuffer(),JSZip,shp);if(!features.length)continue;const l=L.geoJSON({type:'FeatureCollection',features},{pane:'marineDepth',renderer:marineRenderer,style:{color:'#00a0a4',weight:3,opacity:1},onEachFeature:(f,l)=>lineLabel(l,f.properties.depth,'環境省 第5回海辺浅海域・旧調査')});localDepthGroup.addLayer(l).addTo(map);ten.checked=true;refreshDepth();total+=features.length;}localCount+=total;el.textContent=total?'旧調査の等深線 '+localCount+'件を表示。青緑色・過去資料です。':'対象となる等深線が見つかりません。公式の海岸調査ZIPを選択してください。';if(total)map.attributionControl.addAttribution('<a href="https://www.biodic.go.jp/shapedata/download.html" target="_blank">環境省・第5回海辺浅海域調査</a>（端末内加工）');}catch(err){el.textContent='読み込み失敗：'+err.message;}e.target.value='';};
+$('clearLocalDepth').onclick=()=>{localDepthGroup.clearLayers();localCount=0;$('localDepthInfo').textContent='旧調査線を消去しました。';};
+refreshDepth();
+
+let ledgerRows=null, linkedFacilities={}, ledgerPage=0, fetchingLedger=false;
+const pageSize=30;
+function displayLedger(){
+  if(!ledgerRows)return;
+  const query=$('ledgerQuery').value.normalize('NFKC').toLowerCase().trim().split(/\s+/);
+  const type=$('ledgerGroup').value;
+  const rows=ledgerRows.filter(([id,name,pref,kind,status])=>{
+    if(type==='archive' ? ['地点調査','港湾'].includes(kind) : type&&kind!==type)return false;
+    const text=[name,pref,kind,status,id].join(' ').normalize('NFKC').toLowerCase();
+    return query.every(word=>text.includes(word));
+  });
+  const pages=Math.max(1,Math.ceil(rows.length/pageSize));
+  ledgerPage=Math.min(pages-1,Math.max(ledgerPage,0));
+  $('ledgerCount').textContent=rows.length.toLocaleString('ja-JP')+'件の記録';
+  $('pageNo').textContent=(ledgerPage+1)+' / '+pages;
+  $('prevPage').disabled=ledgerPage===0;
+  $('nextPage').disabled=ledgerPage+1>=pages;
+  const list=$('ledgerRows');
+  list.replaceChildren();
+  for(const [id,name,pref,kind,status,lat,lon,url,target] of rows.slice(ledgerPage*pageSize,(ledgerPage+1)*pageSize)){
+    const item=document.createElement('div'), btn=document.createElement('button'), src=document.createElement('a');
+    btn.textContent=name+'\n'+[pref,kind,status].filter(Boolean).join(' ｜ ');
+    src.href=url;src.target='_blank';src.rel='noopener';src.textContent='出典';
+    btn.onclick=()=>{
+      $('ledger').close();
+      $('side').classList.remove('open');
+      const facility=linkedFacilities[target];
+      if(facility){
+        $(facility.coordinateStatus==='verified'?'nearPins':'pendingPins').checked=true;
+        showAdditional(facility);
+        map.setView([facility.lat,facility.lon],17);
+      }else if(target.startsWith('fixed-')){
+        selectSpot(Number(target.slice(6)));
+      }else{
+        if(target.startsWith('coast-'))$('coastPins').checked=true;
+        else if(kind==='港湾')$('portPins').checked=true;
+        else if(target)$('pendingPins').checked=true;
+        showAdditional({name,prefecture:pref,lat,lon,url,status:'unknown',kind:'ledger',
+          note:status+' ｜ 台帳の参考位置です。釣り座・立入許可を示しません。'});
+        map.setView([lat,lon],15);
+      }
+      renderNearby();
+    };
+    item.append(btn,src);list.append(item);
+  }
+  list.scrollTop=0;
+}
+window.receiveLedger=([rows,links])=>{
+  ledgerRows=rows;linkedFacilities=links;displayLedger();
+};
+$('openLedger').onclick=()=>{
+  $('ledger').showModal();
+  if(ledgerRows||fetchingLedger)return;
+  fetchingLedger=true;
+  $('ledgerCount').textContent='読み込み中…';
+  const done=()=>{
+    fetchingLedger=false;
+    if(!ledgerRows)$('ledgerCount').textContent='取得できませんでした。閉じてもう一度お試しください。';
+  };
+  scriptRequest('ledger.js',done,done);
+};
+$('ledgerGroup').onchange=$('ledgerQuery').oninput=()=>{ledgerPage=0;displayLedger();};
+$('prevPage').onclick=()=>{ledgerPage--;displayLedger();};
+$('nextPage').onclick=()=>{ledgerPage++;displayLedger();};
+
+const catches=L.layerGroup().addTo(map);
+function showCatchPins(rows){catches.clearLayers();for(const r of rows||[]){if(!Number.isFinite(r.lat)||!Number.isFinite(r.lon))continue;const marker=L.circleMarker([r.lat,r.lon],{radius:7,weight:3,color:'#fff',fillColor:'#168a68',fillOpacity:1}).addTo(catches);const el=document.createElement('div'),title=document.createElement('strong'),sub=document.createElement('div'),b=document.createElement('button');title.textContent=r.name;sub.textContent=[r.lure,r.location,r.date].filter(Boolean).join(' ｜ ');b.textContent='釣果詳細';b.onclick=()=>sendParent('catch-detail',{id:r.id});el.append(title,sub,b);marker.bindPopup(el)}if(!$('catchPins').checked)map.removeLayer(catches);else if(!map.hasLayer(catches))catches.addTo(map)}
+$('catchPins').onchange=()=>{$('catchPins').checked?catches.addTo(map):map.removeLayer(catches)};
+function sendParent(type,data={}){if(window.parent!==window)window.parent.postMessage({castory:true,type,...data},location.origin)}
+$('recordHere').onclick=()=>{const p=cast.getLatLng();sendParent('record-here',{latitude:p.lat,longitude:p.lng,name:selectedName})};
+$('toggleTools').onclick=()=>{const on=$('tools').classList.toggle('opened');$('toggleTools').setAttribute('aria-expanded',String(on));};
+$('closeInfo').onclick=()=>$('details').classList.add('collapsed');
+window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==window.parent||!event.data?.castory)return;const d=event.data;if(d.type==='resize')requestAnimationFrame(()=>map.invalidateSize());else if(d.type==='catches')showCatchPins(d.rows);else if(d.type==='focus'&&Number.isFinite(d.latitude)&&Number.isFinite(d.longitude)){firstLocation=false;map.setView([d.latitude,d.longitude],17);placeAt(L.latLng(d.latitude,d.longitude))}else if(d.type==='reload-points'){loadFav();renderFav()}});
+sendParent('ready');centerOnGps(false);
+</script></body></html>
