@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./style.css">
 <script src="./tide.js" defer></script>
+<script src="./favorites.js" defer></script>
 <script src="./app.js" defer></script>
 </head>
 <body>
@@ -25,8 +26,18 @@
   </section>
   <section id="listPage" class="page" aria-labelledby="listHeading">
     <div class="page-title"><div><h1 id="listHeading">釣果一覧</h1><p id="listCount"></p></div></div>
+    <div class="section-switch" role="group" aria-label="釣果と統計"><button id="listView" type="button" aria-pressed="true">釣果一覧</button><button id="statsView" type="button" aria-pressed="false">統計</button></div>
+    <div id="recordListPanel">
     <div class="filter-row"><input id="search" type="search" placeholder="魚種・ルアー・場所で検索" aria-label="釣果検索"><select id="speciesFilter" aria-label="魚種で絞り込み"><option value="">すべての魚種</option></select></div>
     <div id="recordList" class="records"></div>
+    </div>
+    <div id="statsPanel" hidden>
+      <div id="statsSummary" class="stat-grid"></div>
+      <div class="panel"><h2>魚種別</h2><div id="speciesStats" class="bars"></div></div>
+      <div class="panel"><h2>月別釣果</h2><div id="monthStats" class="bars"></div></div>
+      <div class="panel"><h2>釣法別</h2><div id="methodStats" class="bars"></div></div>
+      <div class="panel"><h2>ルアー・仕掛け別</h2><div id="lureStats" class="bars"></div></div>
+    </div>
   </section>
 
   <section id="tidePage" class="page" aria-labelledby="tideHeading">
@@ -49,31 +60,28 @@
       <p class="tide-source"><a href="https://www.data.jma.go.jp/kaiyou/db/tide/suisan/" id="tideOfficial" target="_blank" rel="noopener">出典：気象庁 潮位表</a>（加工）。天文潮位の予測であり、実測値とは異なります。現地の状況や気象情報を確認してください。</p>
     </div>
   </section>
-  <section id="statsPage" class="page" aria-labelledby="statsHeading">
-    <div class="page-title"><div><h1 id="statsHeading">統計</h1><p>蓄積した釣果を振り返る</p></div></div>
-    <div id="statsSummary" class="stat-grid"></div>
-    <div class="panel"><h2>魚種別</h2><div id="speciesStats" class="bars"></div></div>
-    <div class="panel"><h2>月別釣果</h2><div id="monthStats" class="bars"></div></div>
-    <div class="panel"><h2>釣法別</h2><div id="methodStats" class="bars"></div></div>
-    <div class="panel"><h2>ルアー・仕掛け別</h2><div id="lureStats" class="bars"></div></div>
+  <section id="favoritesPage" class="page" aria-labelledby="favoritesHeading">
+    <div class="page-title"><div><h1 id="favoritesHeading">お気に入り</h1><p id="favoriteCount">0件</p></div><button id="favoriteMap" type="button" class="secondary small">⌖ マップで表示</button></div>
+    <input id="favoriteSearch" type="search" placeholder="釣り場名・地域で検索" aria-label="お気に入り検索">
+    <div id="favoriteList" class="favorite-cards"></div>
   </section>
   <section id="settingsPage" class="page" aria-labelledby="settingsHeading">
     <div class="page-title"><div><h1 id="settingsHeading">設定</h1><p>記録とバックアップの管理</p></div></div>
-    <div class="panel"><h2>データ管理</h2><p class="muted">この端末のブラウザに釣果を保存します。端末の変更やブラウザデータの消去に備えて、バックアップを保存してください。</p>
+    <div class="panel"><h2>データ管理</h2><p class="muted">この端末のブラウザに釣果・マイ地点・お気に入りを保存します。端末の変更やブラウザデータの消去に備えて、バックアップを保存してください。</p>
       <button id="exportBtn" class="setting-button"><span>JSONバックアップを保存</span><span>↓</span></button>
       <button id="csvBtn" class="setting-button"><span>CSVで出力</span><span>↓</span></button>
       <button id="importBtn" class="setting-button"><span>バックアップを読み込む</span><span>→</span></button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
     <div class="panel"><h2>ホーム画面に追加</h2><p class="muted">iPhoneではSafariの共有メニューから「ホーム画面に追加」を選択。Androidではブラウザのメニューからインストールできます。</p></div>
-    <div class="panel"><h2>このアプリについて</h2><p class="muted">CASTORY v1.2 · 総合釣果ノート<br>個人用の釣果記録。ルアーや魚種は自由入力です。初版は端末内保存で、アカウント同期やAI分析は未搭載です。</p></div>
+    <div class="panel"><h2>このアプリについて</h2><p class="muted">CASTORY v1.4 · 総合釣果ノート<br>個人用の釣果記録。ルアーや魚種は自由入力です。初版は端末内保存で、アカウント同期やAI分析は未搭載です。</p></div>
   </section>
 </main>
 <nav class="tabs" aria-label="メインメニュー">
   <button class="tab active" data-page="map" aria-current="page"><span class="nav-icon">⌖</span>マップ</button>
   <button class="tab" data-page="tide"><span class="nav-icon">≈</span>潮汐</button>
   <button class="tab" data-page="list"><span class="nav-icon">☷</span>釣果一覧</button>
-  <button class="tab" data-page="stats"><span class="nav-icon">▥</span>統計</button>
+  <button class="tab" data-page="favorites"><span class="nav-icon">★</span>お気に入り</button>
   <button class="tab" data-page="settings"><span class="nav-icon">⚙</span>設定</button>
 </nav>
 <dialog id="recordDialog" class="sheet">
