@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const D=require('./public/unified-depth.js');
+const s=D.STEP;
+const obj={table:{columnNames:['latitude','longitude','z'],rows:[[34,135,0],[34,135+s,-30],[34+s,135,0],[34+s,135+s,-30]]}};
+const g=D.parseGrid(obj),l=D.contours(g);
+assert.equal(l[10].length,2);assert.equal(l[20].length,2);assert.equal(l[50].length,0);
+for(const p of l[10].flat())assert.ok(Math.abs(p[1]-(135+s/3))<1e-9);
+for(const p of l[20].flat())assert.ok(Math.abs(p[1]-(135+s*2/3))<1e-9);
+assert.throws(()=>D.parseGrid({table:{columnNames:obj.table.columnNames,rows:[...obj.table.rows.slice(0,3),obj.table.rows[0]]}}));
+const bounds=(w,e,s,n)=>({getWest:()=>w,getEast:()=>e,getSouth:()=>s,getNorth:()=>n});
+const b=D.boundsFor(bounds(135.001,135.04,34.6,34.7));
+assert.ok(b&&b.w<135.001&&b.e>135.04);
+assert.equal(D.boundsFor(bounds(130,140,30,40)),null);
+assert.ok(D.urlFor('https://api.example/grid.json',b).includes('?z%5B('));
+console.log('PASS: same-grid contour extraction, known 10/20m crossing positions, invalid grid rejection, bounded requests');
