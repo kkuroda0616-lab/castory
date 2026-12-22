@@ -80,7 +80,7 @@ const CastoryTide=(()=>{
   }catch(e){if(id===fetchVersion)status('潮位表を取得できませんでした。'+e.message+'。日付・地点を変更して再試行してください。')}
  }
  function draw(hourly,events,next,day){
-  const W=360,H=207,L=36,R=12,T=16,B=27,pl=W-L-R,ph=H-T-B;
+  const W=360,H=256,L=36,R=12,T=43,B=54,pl=W-L-R,ph=H-T-B;
   const values=[...hourly,...events.map(e=>e[1]),...(Number.isFinite(next)?[next]:[])],min=Math.floor((Math.min(...values)-8)/25)*25,max=Math.ceil((Math.max(...values)+8)/25)*25;
   const x=m=>L+pl*m/1440,y=v=>T+ph*(max-v)/Math.max(25,max-min);
   const element=(tag,attrs,content)=>{const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(content!==undefined)node.textContent=content;return node};
@@ -94,7 +94,33 @@ const CastoryTide=(()=>{
   const path=points.map(([m,v],i)=>(i?'L':'M')+x(m)+' '+y(v)).join(' ');
   svg.append(element('path',{d:path+' L'+x(points[points.length-1][0])+' '+(H-B)+' L'+L+' '+(H-B)+' Z',fill:'#d6eeec',stroke:'none'}));
   svg.append(element('path',{d:path,fill:'none',stroke:'#087e77','stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round'}));
-  for(const [m,v,type] of events){svg.append(element('circle',{cx:x(m),cy:y(v),r:3.8,fill:type?'#d97732':'#277ea5',stroke:'white','stroke-width':1.2}))}
+  // Label every published high and low tide with its exact time and height.
+  // Prefer the high-side / low-side of the point, but keep boxes within the chart and apart.
+  for(const [m,v,type] of events){svg.append(element('circle',{cx:x(m),cy:y(v),r:4,fill:type?'#c9601d':'#277ea5',stroke:'white','stroke-width':1.4}))}
+  const occupied=[], clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const bw=57,bh=31;
+  for(const [m,v,type] of events){
+   const px=x(m),py=y(v),preferredY=type?py-bh-9:py+9;
+   const candidates=[];
+   for(const dy of [0,type?-15:15,type?15:-15,type?-30:30]){
+    for(const dx of [0,-24,24,-50,50,-76,76]){
+     const bx=clamp(px-bw/2+dx,4,W-bw-4),by=clamp(preferredY+dy,3,H-B+16);
+     const overlaps=occupied.reduce((n,b)=>n+Math.max(0,Math.min(bx+bw+3,b.x+bw+3)-Math.max(bx-3,b.x-3))*Math.max(0,Math.min(by+bh+3,b.y+bh+3)-Math.max(by-3,b.y-3)),0);
+     // Never prefer a box that covers an extrema marker.
+     const markerOverlap=events.filter(e=>x(e[0])>=bx-5&&x(e[0])<=bx+bw+5&&y(e[1])>=by-5&&y(e[1])<=by+bh+5).length;
+     candidates.push({x:bx,y:by,score:overlaps*100+markerOverlap*5000+Math.abs(bx+bw/2-px)+Math.abs(by-preferredY)*1.7});
+    }
+   }
+   const b=candidates.sort((a,b)=>a.score-b.score)[0];occupied.push(b);
+   const col=type?'#a54c10':'#146183',bg=type?'#fff4e8':'#eaf6fc',border=type?'#e5a879':'#8fc6e1';
+   const g=element('g',{'aria-label':(type?'満潮':'干潮')+' '+timeLabel(m)+' '+v+'cm','pointer-events':'none'});
+   const lx=clamp(px,b.x+4,b.x+bw-4),ly=type?b.y+bh:b.y;
+   g.append(element('line',{x1:px,y1:py,x2:lx,y2:ly,stroke:col,'stroke-width':1.1,'stroke-opacity':.8}));
+   g.append(element('rect',{x:b.x,y:b.y,width:bw,height:bh,rx:6,fill:bg,stroke:border,'stroke-width':.8}));
+   g.append(element('text',{x:b.x+bw/2,y:b.y+12,'text-anchor':'middle','font-size':11,'font-weight':600,fill:col},timeLabel(m)));
+   g.append(element('text',{x:b.x+bw/2,y:b.y+25,'text-anchor':'middle','font-size':12,'font-weight':750,fill:col},v+'cm'));
+   svg.append(g);
+  }
   if(day===today()){const now=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number);const m=now[0]*60+now[1];svg.append(element('line',{x1:x(m),x2:x(m),y1:T,y2:H-B,stroke:'#0b252c','stroke-width':1,'stroke-dasharray':'3 3'}))}
   const cursor=element('line',{x1:L,x2:L,y1:T,y2:H-B,stroke:'#173b54','stroke-width':1.2,visibility:'hidden'});const dot=element('circle',{cx:L,cy:T,r:4,fill:'#173b54',stroke:'white','stroke-width':1.5,visibility:'hidden'});svg.append(cursor,dot);
   const selectHour=h=>{const hh=Math.max(0,Math.min(23,h)),v=hourly[hh],cx=x(hh*60);cursor.setAttribute('x1',cx);cursor.setAttribute('x2',cx);cursor.setAttribute('visibility','visible');dot.setAttribute('cx',cx);dot.setAttribute('cy',y(v));dot.setAttribute('visibility','visible');$('tideCursor').textContent=pad(hh)+':00　予測 '+v+'cm'};

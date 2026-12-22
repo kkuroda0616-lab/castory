@@ -29,7 +29,7 @@ body.map-mode .tabs{position:relative;flex:none}
 #tideResult[hidden]{display:none}
 .tide-chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:3px 0 5px;font-size:13px}
 #tideChart{touch-action:pan-y;cursor:crosshair;min-height:150px;width:100%;overflow:hidden}
-#tideChart svg{display:block;width:100%;height:auto;max-height:310px}
+#tideChart svg{display:block;width:100%;height:auto;max-height:430px}
 .tide-cursor{font-size:12px;text-align:center;color:#08665e;margin:4px 0 11px;min-height:18px}
 .tide-events{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .tide-events>div{background:#f0f7f7;border-radius:11px;padding:11px 10px}
