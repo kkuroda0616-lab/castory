@@ -2,7 +2,7 @@
 /* JMA annual astronomical tide tables. Local, compressed chunks, no live cross-origin request. */
 const CastoryTide=(()=>{
  const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
- let index=null,indexPromise=null,station='',userPosition=null,selectedDay='',pendingPoint=null,initialized=false,fetchVersion=0,explicitStation=false,positionRequested=false;
+ let index=null,indexPromise=null,station='',userPosition=null,selectedDay='',pendingPoint=null,initialized=false,fetchVersion=0,explicitStation=false,positionRequested=false,favoriteKey='',targetPoint=null,intent=0;
  const bundleCache=new Map(), today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
  const pad=n=>String(n).padStart(2,'0'),timeLabel=n=>pad(Math.floor(n/60))+':'+pad(n%60);
  function dateAdd(day,delta){const x=new Date(day+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+delta);return x.toISOString().slice(0,10)}
@@ -21,38 +21,83 @@ const CastoryTide=(()=>{
   if(list.some(s=>s.code===station))sel.value=station;
   else if(list.length){station=list[0].code;sel.value=station}
  }
- function chooseNearest(lat,lon,label){
-  if(!index)return;
-  const s=nearest(lat,lon);if(!s){status('この年の潮位表は未収録です');return}
-  station=s.code;explicitStation=!!label&&label!=='現在地';$('tideStationSearch').value='';fillStations();
-  $('tideStationNote').textContent=(label||'現在地')+'から直線距離で約'+distance(lat,lon,s).toFixed(1)+'kmの予測地点';
+ function favoriteRows(){return window.CastoryFavorites?.read()||[]}
+ function setFavoriteKey(key){
+  favoriteKey=key;$('tideFavorite').value=key;
+  try{if(key)localStorage.setItem('castory-tide-favorite',key);else localStorage.removeItem('castory-tide-favorite')}catch{}
+ }
+ function manualStation(){
+  intent++;setFavoriteKey('');targetPoint=null;pendingPoint=null;explicitStation=true;
+  $('tideStationNote').textContent='選択した予測地点';
+ }
+ function refreshFavoriteOptions(){
+  const rows=favoriteRows(),sel=$('tideFavorite'),f=rows.find(p=>p.key===favoriteKey);
+  if(favoriteKey&&!f){manualStation()}
+  sel.replaceChildren(new Option(rows.length?'お気に入りから選択':'お気に入り未登録',''),...rows.map(p=>{
+   const where=window.CastoryFavorites.locality(p);return new Option(p.name+(where?'（'+where+'）':''),p.key)
+  }));
+  sel.disabled=rows.length===0;sel.value=favoriteKey;return f;
+ }
+ function showTarget(){
+  if(!index||!targetPoint)return;
+  const p=targetPoint,s=nearest(p.lat,p.lon);
+  if(!s){++fetchVersion;status('この年の潮位表は未収録です');return}
+  station=s.code;$('tideStationSearch').value='';fillStations();saveStation();
+  $('tideStationNote').textContent=p.name+' → '+s.name+'（直線距離 約'+distance(p.lat,p.lon,s).toFixed(1)+'km）の予測潮位';
   render();
  }
+ function choosePoint(lat,lon,name,kind='point'){
+  if(kind!=='favorite')setFavoriteKey('');
+  targetPoint={lat,lon,name:name||'選択地点',kind};explicitStation=kind!=='gps';showTarget();
+ }
+ function selectFavorite(key){
+  const f=favoriteRows().find(p=>p.key===key);
+  if(!f){manualStation();return}
+  intent++;pendingPoint=null;setFavoriteKey(f.key);choosePoint(f.lat,f.lon,f.name,'favorite');
+ }
+ function refreshFavorites(){
+  if(!initialized)return;
+  const f=refreshFavoriteOptions();
+  if(f&&index&&(!targetPoint||targetPoint.kind!=='favorite'||targetPoint.lat!==f.lat||targetPoint.lon!==f.lon||targetPoint.name!==f.name)){
+   intent++;pendingPoint=null;choosePoint(f.lat,f.lon,f.name,'favorite');
+  }
+ }
  function findPosition(manual=false){
-  if(userPosition){chooseNearest(userPosition.lat,userPosition.lon,'現在地');return}
+  if(!manual&&explicitStation)return;
+  if(manual)intent++;
+  const requestIntent=intent;
+  if(userPosition){choosePoint(userPosition.lat,userPosition.lon,'現在地','gps');return}
   if(positionRequested&&!manual)return;positionRequested=true;
-  if(!navigator.geolocation){$('tideStationNote').textContent='位置情報が利用できないため、表示地点を選んでください';return}
-  navigator.geolocation.getCurrentPosition(p=>{userPosition={lat:p.coords.latitude,lon:p.coords.longitude};if(manual||!explicitStation)chooseNearest(userPosition.lat,userPosition.lon,'現在地')},()=>{$('tideStationNote').textContent='現在地を取得できないため、表示地点を選んでください'},{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+  const failure=()=>{if(requestIntent!==intent||(!manual&&explicitStation))return;const msg='現在地を取得できません。地点を選んでください';$('tideStationNote').textContent=targetPoint?$('tideStationNote').textContent+' ／ '+msg:msg};
+  if(!navigator.geolocation){failure();return}
+  navigator.geolocation.getCurrentPosition(p=>{userPosition={lat:p.coords.latitude,lon:p.coords.longitude};if(requestIntent===intent&&(manual||!explicitStation)){pendingPoint=null;choosePoint(userPosition.lat,userPosition.lon,'現在地','gps')}},failure,{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
  }
  async function open(){
   if(!initialized){initialized=true;selectedDay=today();$('tideDate').value=selectedDay;
-   $('tideStationSearch').oninput=()=>{const old=station;fillStations();if(station!==old){explicitStation=true;saveStation();render()}};
-   $('tideStation').onchange=()=>{station=$('tideStation').value;explicitStation=true;saveStation();$('tideStationNote').textContent='選択した予測地点';render()};
+   try{favoriteKey=localStorage.getItem('castory-tide-favorite')||''}catch{}
+   if(favoriteKey)explicitStation=true;
+   $('tideFavorite').onchange=()=>selectFavorite($('tideFavorite').value);
+   $('tideStationSearch').oninput=()=>{if(!index)return;const old=station;fillStations();if(station!==old){manualStation();saveStation();render()}};
+   $('tideStation').onchange=()=>{if(!index)return;station=$('tideStation').value;manualStation();saveStation();render()};
    $('tideDate').onchange=()=>changeDate($('tideDate').value);
    $('tidePrev').onclick=()=>changeDate(dateAdd(selectedDay,-1));$('tideNext').onclick=()=>changeDate(dateAdd(selectedDay,1));$('tideToday').onclick=()=>changeDate(today());$('tideNearest').onclick=()=>findPosition(true);
   }
+  refreshFavoriteOptions();
   if(!index){status('地点データを読み込み中…');try{await getIndex()}catch(e){status('潮汐データの読み込みに失敗しました。潮汐タブを開き直してください。');return}
    const years=index.years.map(Number);$('tideDate').min=Math.min(...years)+'-01-01';$('tideDate').max=Math.max(...years)+'-12-31';
    try{station=localStorage.getItem('castory-tide-station')||''}catch{}
    if(!index.stations[station]?.files[selectedDay.slice(0,4)])station=index.stations.OS?.files[selectedDay.slice(0,4)]?'OS':Object.values(index.stations).find(v=>v.files[selectedDay.slice(0,4)])?.code||'';
    fillStations();
   }
-  if(pendingPoint){const p=pendingPoint;pendingPoint=null;chooseNearest(p.lat,p.lon,p.name||'選択地点');return}
-  if(userPosition&&!explicitStation){chooseNearest(userPosition.lat,userPosition.lon,'現在地');return}
+  if(pendingPoint){const p=pendingPoint;pendingPoint=null;choosePoint(p.lat,p.lon,p.name);return}
+  const f=refreshFavoriteOptions();
+  if(f){choosePoint(f.lat,f.lon,f.name,'favorite');return}
+  if(userPosition&&!explicitStation){choosePoint(userPosition.lat,userPosition.lon,'現在地','gps');return}
+  if(targetPoint){showTarget();return}
   render();if(!explicitStation)findPosition();
  }
  function saveStation(){try{localStorage.setItem('castory-tide-station',station)}catch{}}
- function changeDate(day){if(!validDate(day))return;selectedDay=day;$('tideDate').value=day;if(!index)return;if(!index.stations[station]?.files[day.slice(0,4)]){status('この地点・年の潮位データは未収録です。他の日付を選んでください');return}fillStations();render()}
+ function changeDate(day){if(!validDate(day))return;selectedDay=day;$('tideDate').value=day;if(!index)return;if(targetPoint){showTarget();return}if(!index.stations[station]?.files[day.slice(0,4)]){++fetchVersion;status('この地点・年の潮位データは未収録です。他の日付を選んでください');return}fillStations();render()}
  async function readBundle(file){
   if(bundleCache.has(file))return bundleCache.get(file);
   const p=(async()=>{const r=await fetch('./tide-data/'+file);if(!r.ok)throw Error('HTTP '+r.status);
@@ -128,8 +173,8 @@ const CastoryTide=(()=>{
   $('tideChart').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();hour=Math.max(0,Math.min(23,hour+(e.key==='ArrowRight'?1:-1)));selectHour(hour)}};
   $('tideChart').replaceChildren(svg);$('tideCursor').textContent='グラフをタップすると時刻と潮位を表示';
  }
- function location(lat,lon){userPosition={lat,lon};if(index&&initialized&&!explicitStation&&$('tidePage').classList.contains('active')&&!pendingPoint)chooseNearest(lat,lon,'現在地')}
- function forPoint(lat,lon,name){pendingPoint={lat,lon,name};explicitStation=true;open()}
- return {open,location,forPoint,dayOfYear,dateAdd,distance};
+ function location(lat,lon){userPosition={lat,lon};if(index&&initialized&&!explicitStation&&$('tidePage').classList.contains('active')&&!pendingPoint)choosePoint(lat,lon,'現在地','gps')}
+ function forPoint(lat,lon,name){intent++;pendingPoint={lat,lon,name};explicitStation=true;if(initialized)setFavoriteKey('');open()}
+ return {open,location,forPoint,refreshFavorites,dayOfYear,dateAdd,distance};
 })();
 window.CastoryTide=CastoryTide;
