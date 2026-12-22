@@ -4,7 +4,7 @@
 'use strict';
 const LEVELS=[10,20,50,100], STEP=1/240, MAX_CELLS=72000;
 const SOURCE='NOAA NCEI ETOPO 2022（15秒格子・加工）';
-const ENDPOINTS=['https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.json','https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.json'];
+const DATA='./etopo/';let indexPromise=null;const packs=new Map();
 function boundsFor(b){
  const west=b.getWest(),east=b.getEast(),south=b.getSouth(),north=b.getNorth();
  if(![west,east,south,north].every(Number.isFinite)||west<-180||east>180||south<-89||north>89||east<=west||north<=south)return null;
@@ -49,17 +49,61 @@ function contours(grid,levels=LEVELS){
  }
  return lines;
 }
-async function fetchContours(b,signal){
- let error;
- for(const endpoint of ENDPOINTS){
-  if(signal?.aborted)throw Error('中断');
-  const ctl=new AbortController(),abort=()=>ctl.abort();signal?.addEventListener('abort',abort,{once:true});const timeout=setTimeout(abort,10000);
-  try{const r=await fetch(urlFor(endpoint,b),{signal:ctl.signal,cache:'default'});if(!r.ok)throw Error('HTTP '+r.status);const g=parseGrid(await r.json());return contours(g)}
-  catch(e){error=e;if(signal?.aborted)throw e}
-  finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort)}
+function decodePack(buffer){
+ const v=new DataView(buffer);let i=0;
+ function read(method,bytes){if(i+bytes>v.byteLength)throw Error('水深パック欠損');const n=v[method](i,true);i+=bytes;return n}
+ const u16=()=>read('getUint16',2),u32=()=>read('getUint32',4),s32=()=>read('getInt32',4),s16=()=>read('getInt16',2);
+ const cells={},count=u16();if(count>100)throw Error('水深区画数不正');
+ for(let c=0;c<count;c++){
+  const x=u16(),y=u16(),key=x+'_'+y,levels={};if(cells[key])throw Error('重複区画');
+  for(const level of LEVELS){
+   const total=u32();if(total>50000)throw Error('水深線数不正');
+   const paths=[];
+   for(let n=0;n<total;n++){
+    const length=u32();if(length<2||length>1000000)throw Error('水深線長不正');
+    let lat=s32(),lon=s32();const line=[[lat/1e6,lon/1e6]];
+    for(let j=1;j<length;j++){lat+=s16();lon+=s16();line.push([lat/1e6,lon/1e6])}
+    paths.push(line)
+   }
+   levels[level]=paths
+  }
+  cells[key]=levels
  }
- throw error||Error('水深線取得失敗');
+ if(i!==v.byteLength)throw Error('水深パックのサイズ不正');return cells;
 }
-const api={LEVELS,STEP,SOURCE,boundsFor,urlFor,parseGrid,triangle,contours,fetchContours};
+async function loadIndex(){
+ if(!indexPromise)indexPromise=fetch(DATA+'index.json').then(r=>{if(!r.ok)throw Error('水深索引 HTTP '+r.status);return r.json()}).then(index=>{
+  if(index.format!=='delta-int32-first-int16-rest-le'||!Array.isArray(index.coverage)||index.sources?.length!==6)throw Error('水深索引不正');
+  return {...index,coverageSet:new Set(index.coverage)}
+ }).catch(e=>{indexPromise=null;throw e});
+ return indexPromise;
+}
+async function loadPack(name,signal){
+ if(!/^pack-\d+-\d+-\d+\.bin\.gz$/.test(name))throw Error('無効な水深パック');
+ if(packs.has(name))return packs.get(name);
+ const response=await fetch(DATA+name,{signal});if(!response.ok)throw Error('水深パック HTTP '+response.status);
+ let bytes=await response.arrayBuffer();const header=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength));
+ if(header[0]===31&&header[1]===139){
+  if(typeof DecompressionStream!=='function')throw Error('このブラウザは圧縮水深データに未対応です');
+  bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ }
+ const decoded=decodePack(bytes);packs.set(name,decoded);
+ if(packs.size>16)packs.delete(packs.keys().next().value);
+ return decoded;
+}
+async function fetchContours(b,signal){
+ const index=await loadIndex();if(signal?.aborted)throw Error('中断');
+ const keys=[];for(let x=Math.floor(b.w-STEP);x<=Math.floor(b.e);x++)for(let y=Math.floor(b.s-STEP);y<=Math.floor(b.n);y++)keys.push(x+'_'+y);
+ const covered=keys.filter(k=>index.coverageSet.has(k)),needed=covered.filter(k=>index.index[k]);
+ const packNames=[...new Set(needed.map(k=>index.index[k]))];
+ const values=await Promise.all(packNames.map(async name=>[name,await loadPack(name,signal)])),byName=new Map(values);
+ const lines=Object.fromEntries(LEVELS.map(d=>[d,[]]));
+ for(const key of needed){
+  const cell=byName.get(index.index[key])?.[key];if(!cell)throw Error('水深パックの区画欠損');
+  for(const level of LEVELS)lines[level].push(...cell[level])
+ }
+ lines.covered=covered.length;lines.total=keys.length;return lines;
+}
+const api={LEVELS,STEP,SOURCE,boundsFor,urlFor,parseGrid,triangle,contours,decodePack,fetchContours};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.CastoryUnifiedDepth=api;
 })(typeof window!=='undefined'?window:globalThis);
