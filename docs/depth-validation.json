@@ -1,0 +1,21 @@
+{
+  "model": "CASTORY hybrid 2026-12",
+  "coverageCells": 918,
+  "contourCells": 289,
+  "packCount": 180,
+  "encodedVertices": 10449755,
+  "legacyComparison": {
+    "cells": 126,
+    "samples": 147345,
+    "NOAApreferred": 4
+  },
+  "gsjTileCount": 77,
+  "gsjRefinedCells": 44,
+  "seamChecks": 1728,
+  "seamIssues": 0,
+  "crossLevelPairsChecked": 1226,
+  "crossLevelIntersections": 0,
+  "representativePortWindows": 15,
+  "windowsWithContours": 14,
+  "note": "Topology and data consistency validation only, not a survey of actual depths. GSJ supplemental data limited to selected verified coastal tiles. GtTM original measurement density varies."
+}

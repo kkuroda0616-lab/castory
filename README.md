@@ -39,3 +39,5 @@
 - GtTMとNOAAの同一緯度経度格子を比較し、旧版の10/20m線との明確な一致度差がある場合は地域の優先モデルを変更。境界では連続する重みで接続。GSJの有効な標高格子を沿岸区画内で補強。単一の2秒格子（約50m×60m）から全水深線を同じ三角形補間で生成。補間格子間隔は実測密度とは異なる。海岸際の正確な水深や航行判断には利用しない。
 - 表示は一系統のみ。10/20/50/100mの表示ON/OFFは従来通り。地図移動に伴って必要区画のみ圧縮配信し、画面外の線分を描画しない。元画像・格子を配信しない。
 - `python scripts/fetch_depth_sources.py .depth-work` で原データを取得。`/usr/bin/python3 scripts/build_hybrid_depth.py` で全国生成。`node test-hybrid-depth.cjs --require-data` と `/usr/bin/python3 scripts/check_hybrid_geometry.py` で全パックの復号・範囲・件数・地域カバレッジと代表沿岸での交差チェック。出典の利用条件を確認し、原データはコミットしない。
+
+- 全国検査結果は `docs/depth-validation.json`。全289水深線区画の異深度線1,226組についてGEOSで交差なし、隣接区画の継ぎ目1,728検査で不一致なし。再検査は `/usr/bin/python3 scripts/check_all_depth_crossings.py`。
