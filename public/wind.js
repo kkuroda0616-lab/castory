@@ -23,7 +23,7 @@ function readAt(data,time){
 }
 function snap(lat,lon){const a=Math.max(-85,Math.min(85,round05(lat))),b=round05(((lon+180)%360+360)%360-180);return {lat:a,lon:b===180?-180:b,key:a.toFixed(2)+','+(b===180?-180:b).toFixed(2)}}
 function grid(map){
- const size=map.getSize();if(size.x<40||size.y<40)return [];
+ const size=map.getSize();if(size.x<40||size.y<40||(map.getContainer&&(map.getContainer().clientWidth<40||map.getContainer().clientHeight<40)))return [];
  const b=map.getBounds(),c=map.getCenter(),latSpan=Math.abs(b.getNorth()-b.getSouth()),lngSpan=Math.abs(b.getEast()-b.getWest());
  const cols=Math.max(1,Math.min(4,Math.round(size.x/150),Math.ceil(lngSpan/.075)));
  const rows=Math.max(1,Math.min(3,Math.round(size.y/140),Math.ceil(latSpan/.075)));
@@ -62,13 +62,13 @@ function mount(map,L){
   for(const p of points){const v=cached(p,time,now);if(!v)continue;marker(p,v);count++;if(p.center)center=v}
   if(center){
    const dir=center.speed<.5?'微風':direction(center.dir)+'の風';
-   info.textContent='中心付近 '+dir+' '+formatSpeed(center.speed)+' m/s'+(center.gust!==null?' ／ 瞬間 '+formatSpeed(center.gust):'');
+   info.textContent='中心付近 '+dir+' '+formatSpeed(center.speed)+' m/s'+(center.gust!==null?' ／ 瞬間 '+formatSpeed(center.gust)+' m/s':'');
    info.style.color=color(center.speed);
   } else {info.textContent='中心付近 —';info.style.color=''}
   return count;
  }
- async function request(points){
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ async function requestBatch(points){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),24000);
   try{
    const r=await fetch(urlFor(points),{signal:controller.signal,cache:'no-store'});
    if(!r.ok){if(r.status===429)backoffUntil=Date.now()+60000;throw Error('HTTP '+r.status)}
@@ -81,6 +81,14 @@ function mount(map,L){
    while(cache.size>250)cache.delete(cache.keys().next().value);
    if(!okCount)throw Error('予報データなし');
   }finally{clearTimeout(timeout)}
+ }
+ async function request(points,onBatch){
+  // Keep each operation small so a slow distant model does not block the central reading.
+  const groups=points.length>1?[[points[0]],...Array.from({length:Math.ceil((points.length-1)/3)},(_,i)=>points.slice(1+i*3,4+i*3))]:[points];
+  let index=0,success=0,firstError=null;
+  async function worker(){while(index<groups.length){const batch=groups[index++];try{await requestBatch(batch);success++;onBatch()}catch(e){firstError=firstError||e}}}
+  await Promise.all(Array.from({length:Math.min(3,groups.length)},worker));
+  if(!success&&firstError)throw firstError;
  }
  function schedule(delay=0){clearTimeout(timer);const id=++seq;if(active)timer=setTimeout(()=>update(id),delay)}
  async function update(id){
@@ -96,7 +104,7 @@ function mount(map,L){
   const wait=MIN_REQUEST_INTERVAL-(now-lastRequest);
   if(wait>0){timer=setTimeout(()=>update(id),wait);return}
   lastRequest=now;
-  const job=request(missing);pending=job;
+  const job=request(missing,()=>{if(active&&id===seq){draw(points,time,Date.now());setStatus('周辺の風予報を更新中…')}});pending=job;
   let error=null;try{await job}catch(e){error=e}finally{if(pending===job)pending=null}
   if(!active||id!==seq)return;
   const loaded=draw(points,time,Date.now());

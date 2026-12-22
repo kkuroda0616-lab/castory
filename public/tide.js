@@ -98,7 +98,7 @@ const CastoryTide=(()=>{
   // Prefer the high-side / low-side of the point, but keep boxes within the chart and apart.
   for(const [m,v,type] of events){svg.append(element('circle',{cx:x(m),cy:y(v),r:4,fill:type?'#c9601d':'#277ea5',stroke:'white','stroke-width':1.4}))}
   const occupied=[], clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-  const bw=57,bh=31;
+  const bw=61,bh=33;
   for(const [m,v,type] of events){
    const px=x(m),py=y(v),preferredY=type?py-bh-9:py+9;
    const candidates=[];
@@ -117,8 +117,8 @@ const CastoryTide=(()=>{
    const lx=clamp(px,b.x+4,b.x+bw-4),ly=type?b.y+bh:b.y;
    g.append(element('line',{x1:px,y1:py,x2:lx,y2:ly,stroke:col,'stroke-width':1.1,'stroke-opacity':.8}));
    g.append(element('rect',{x:b.x,y:b.y,width:bw,height:bh,rx:6,fill:bg,stroke:border,'stroke-width':.8}));
-   g.append(element('text',{x:b.x+bw/2,y:b.y+12,'text-anchor':'middle','font-size':11,'font-weight':600,fill:col},timeLabel(m)));
-   g.append(element('text',{x:b.x+bw/2,y:b.y+25,'text-anchor':'middle','font-size':12,'font-weight':750,fill:col},v+'cm'));
+   g.append(element('text',{x:b.x+bw/2,y:b.y+13,'text-anchor':'middle','font-size':12,'font-weight':600,fill:col},timeLabel(m)));
+   g.append(element('text',{x:b.x+bw/2,y:b.y+27,'text-anchor':'middle','font-size':13,'font-weight':750,fill:col},v+'cm'));
    svg.append(g);
   }
   if(day===today()){const now=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number);const m=now[0]*60+now[1];svg.append(element('line',{x1:x(m),x2:x(m),y1:T,y2:H-B,stroke:'#0b252c','stroke-width':1,'stroke-dasharray':'3 3'}))}
