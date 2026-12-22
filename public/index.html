@@ -43,7 +43,8 @@
   <section id="tidePage" class="page" aria-labelledby="tideHeading">
     <div class="page-title"><div><h1 id="tideHeading">潮汐</h1><p>気象庁の潮位予測（日本時間）</p></div><button type="button" id="tideNearest" class="secondary small">⌖ 現在地</button></div>
     <div class="panel tide-panel">
-      <label class="tide-label" for="tideStation">地点</label>
+      <div class="tide-favorite-row"><label class="tide-label" for="tideFavorite">★ お気に入り</label><select id="tideFavorite" aria-label="お気に入りの釣り場" disabled><option value="">お気に入りから選択</option></select></div>
+      <label class="tide-label" for="tideStation">潮汐観測所</label>
       <div class="tide-station-row"><input id="tideStationSearch" type="search" aria-label="潮汐地点を検索" placeholder="地点名で絞り込み"><select id="tideStation" aria-label="潮汐地点"></select></div>
       <p id="tideStationNote" class="muted tide-station-note" aria-live="polite"></p>
       <div class="tide-date-row">
