@@ -41,3 +41,6 @@
 - `python scripts/fetch_depth_sources.py .depth-work` で原データを取得。`/usr/bin/python3 scripts/build_hybrid_depth.py` で全国生成。`node test-hybrid-depth.cjs --require-data` と `/usr/bin/python3 scripts/check_hybrid_geometry.py` で全パックの復号・範囲・件数・地域カバレッジと代表沿岸での交差チェック。出典の利用条件を確認し、原データはコミットしない。
 
 - 全国検査結果は `docs/depth-validation.json`。全289水深線区画の異深度線1,226組についてGEOSで交差なし、隣接区画の継ぎ目1,728検査で不一致なし。再検査は `/usr/bin/python3 scripts/check_all_depth_crossings.py`。
+
+### 潮汐のお気に入り連携
+潮汐タブの「★ お気に入り」で登録済みの釣り場・マイ地点を選択すると、選んだ日付に対応する気象庁の最寄り潮位観測所（直線距離）に自動切替。釣り場名、観測所名、距離を表示し、選んだお気に入りを端末内に記憶する。観測所の手動選択・現在地・地図からの潮汐表示も維持。お気に入りの解除・編集を反映する。
