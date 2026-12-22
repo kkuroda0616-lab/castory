@@ -1,0 +1,4 @@
+.depth-work/
+.depth-download.log
+__pycache__/
+*.pyc
