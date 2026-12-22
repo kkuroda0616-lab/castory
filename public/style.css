@@ -21,7 +21,8 @@ body.map-mode .tabs{position:relative;flex:none}
 .tide-panel{display:grid;gap:12px;padding:16px}
 .tide-label{font-weight:700;font-size:13px}
 .tide-station-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.tide-station-row input,.tide-station-row select,.tide-date-row input{min-width:0;width:100%;height:44px;padding:9px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.tide-favorite-row{display:grid;gap:6px}.tide-favorite-row select:disabled{opacity:.65}
+.tide-favorite-row select,.tide-station-row input,.tide-station-row select,.tide-date-row input{min-width:0;width:100%;height:44px;padding:9px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
 .tide-station-note{font-size:12px;line-height:1.4;margin:0}
 .tide-date-row{display:grid;grid-template-columns:40px minmax(0,1fr) 40px auto;gap:6px;align-items:center}
 .tide-date-row button{height:44px;padding:8px 10px;white-space:nowrap}
