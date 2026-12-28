@@ -46,3 +46,22 @@ b.run('useBase("aerial")');assert.deepEqual([...b.layers].filter(l=>['simple','a
 b.run('useBase("osm")');assert.equal(b.controls.baseSelect.value,'aerial');
 b.run('useBase("simple");current.events.loading();current.events.tileerror();current.events.load()');assert.match(b.controls.mapmsg.textContent,/地図を取得できません/);assert.equal(b.controls.baseSelect.value,'simple');assert.deepEqual(b.show().map(l=>l.radius),[50,100]);
 console.log('PASS: 50m/100m defaults; 25m optional; initial OFF; two shared-center rings move without duplicates; toggle persistence; only two exclusive backgrounds; no automatic third map');
+
+// A missing Esri tile falls back to the geographically matching parent crop.
+const env=run(),draws=[];
+let image,finished=false;
+env.ctx.Image=class { constructor(){image=this;this.naturalWidth=256} };
+env.ctx.document.createElement=()=>({dataset:{},getContext:()=>({drawImage:(...args)=>draws.push(args.slice(1))})});
+env.ctx.L.Util={template:(_,p)=>[p.z,p.x,p.y].join('/')};
+const layer=env.run('bases.aerial');
+const tile=layer.createTile({x:7,y:6,z:19},err=>{assert.ifError(err);finished=true});
+assert.match(html,/World_Imagery.*blankTile=false/);
+assert.equal(image.src,'19/7/6');
+image.onerror();
+image.onerror();
+assert.equal(image.src,'17/1/1');
+image.onload();
+assert.deepEqual(draws,[[192,128,64,64,0,0,256,256]]);
+assert.equal(tile.dataset.sourceZoom,17);
+assert.ok(finished);
+console.log('PASS: missing imagery uses the correct parent subregion');
