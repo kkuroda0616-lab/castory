@@ -7,7 +7,7 @@ const source=[
  block("document.querySelectorAll('[data-ring]').forEach", "$('jump').onclick")
 ].join('\n');
 const select=html.match(/<select id="baseSelect"[^>]*>([\s\S]*?)<\/select>/)[1];
-assert.deepEqual([...select.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),['simple','aerial']);
+assert.deepEqual([...select.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),['aerial','simple']);
 const inputs=[...html.matchAll(/<input type="checkbox" data-ring="(\d+)"([^>]*)>/g)];
 assert.deepEqual(inputs.map(m=>[Number(m[1]),m[2].includes('checked')]),[[25,false],[50,true],[100,true]]);
 function run(saved={}){
@@ -19,7 +19,7 @@ function run(saved={}){
  function layer(kind,p,opt){return {kind,point:p&&toLatLng(p),radius:opt?.radius,events:{},on(a,f){this.events[a]=f;return this},addTo(){layers.add(this);return this},bringToBack(){return this},setLatLng(p){this.point=toLatLng(p);return this},getLatLng(){return this.point},setContent(v){this.content=v;return this}}}
  const L={tileLayer:()=>layer('aerial'),marker:(p,o)=>layer('center',p,o),circle:(p,o)=>layer('ring',p,o),tooltip:()=>layer('label'),divIcon:()=>null,latLng:(lat,lng)=>({lat,lng})};
  const ctx=vm.createContext({L,CastorySimpleMap:{createLayer:()=>layer('simple')},map,$,spots:[{lat:34.7,lon:136.9}],active:0,localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},document:{querySelectorAll:()=>rings},msg:s=>{$('mapmsg').textContent=s},clearTimeout(){},setTimeout(){},addingPoint:false,placing:false,firstLocation:true});
- vm.runInContext(source+'\nfunction placeAt(p){cast.setLatLng(p);update()}\nupdate();useBase("simple")',ctx);
+ vm.runInContext(source+'\nfunction placeAt(p){cast.setLatLng(p);update()}\nupdate();useBase(initialBase())',ctx);
  const show=()=>[...layers].filter(l=>l.kind==='ring').sort((a,b)=>a.radius-b.radius);
  const tap=(lat,lng)=>handlers.click({latlng:{lat,lng}});
  return {data,layers,controls,rings,ctx,show,tap,run:s=>vm.runInContext(s,ctx)};
@@ -36,6 +36,11 @@ a.rings[0].checked=false;a.rings[0].onchange();assert.deepEqual(a.show().map(l=>
 a.controls.castToggle.onclick();assert.deepEqual(a.show(),[]);
 assert.equal(a.data.get('castory-cast-on'),'0');
 const b=run({'castory-cast-on':'1','castory-cast-radii-v2':'[50,100]'});assert.deepEqual(b.show(),[]);b.tap(34,135);assert.deepEqual(b.show().map(l=>l.radius),[50,100]);
+assert.equal(b.controls.baseSelect.value,'aerial');
+b.controls.baseSelect.value='simple';
+b.controls.baseSelect.onchange();
+assert.equal(run(Object.fromEntries(b.data)).controls.baseSelect.value,'simple');
+assert.equal(run({'castory-map-background':'invalid'}).controls.baseSelect.value,'aerial');
 assert.deepEqual([...b.layers].filter(l=>['simple','aerial'].includes(l.kind)).map(l=>l.kind),['simple']);
 b.run('useBase("aerial")');assert.deepEqual([...b.layers].filter(l=>['simple','aerial'].includes(l.kind)).map(l=>l.kind),['aerial']);
 b.run('useBase("osm")');assert.equal(b.controls.baseSelect.value,'aerial');
